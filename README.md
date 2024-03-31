@@ -112,6 +112,12 @@ Since version `2.4.2`, the image builds are being tagged. You can now pull a par
 docker pull sameersbn/redmine:7.0.4
 ```
 
+> **Note**: The image is published as a multi-arch manifest for `linux/amd64`, `linux/arm64` and `linux/arm/v7`. Docker automatically pulls the variant matching your host architecture, so no separate compose file is needed on ARM hosts (Apple Silicon, Raspberry Pi, ARM cloud instances).
+>
+> Which example compose files run natively on a platform depends on the database image they use. The PostgreSQL examples (`docker-compose.yml`, `docker-compose-memcached.yml`, `docker-compose-ssl.yml`) and `docker-compose-sqlite3.yml` run on all three platforms. `docker-compose-mysql.yml` and `docker-compose-mariadb.yml` run on `amd64` and `arm64` only, because the `mysql` and `mariadb` images are not published for `arm/v7`.
+>
+> To force a specific variant instead, set `platform` on the service in your compose file (e.g. `platform: linux/arm64`) or pass `--platform linux/arm64` to `docker pull` / `docker run`. A variant the host cannot run natively needs emulation (QEMU) and is much slower; give the database container the same platform.
+
 Alternately you can build the image yourself.
 
 ```bash
