@@ -1,6 +1,7 @@
 # Changelog
 
 **Unreleased**
+- memcached: fix startup on Rails 7.2 — drop the removed `config.gem`/`config.cache_classes` directives from the generated memcached config (raised NoMethodError, so no rake task ran whenever `MEMCACHE_HOST` was set); add a postgres healthcheck + health-gated `depends_on` to docker-compose-memcached.yml
 - puma: move the pin from `~> 6` to `~> 8.1` (resolves 8.2.0). puma 6.x has open advisories (PROXY protocol parser, TLS/pumactl, slow-client/reactor) fixed only in 7.2.x / 8.x; none were reachable in the default image (no `proxy_protocol`, no SSL, nginx in front). The `~> 6` pin was only the then-current major from the unicorn-to-puma switch, not a compatibility limit; the shipped `config/puma.rb` runs unchanged
 - nginx: serve Propshaft /assets/ with a long-lived immutable Cache-Control over HTTPS too (the `redmine-ssl` config never got the caching location, so assets fell through to puma uncached)
 - functions: keep the gem cache across `app:backup:restore` so the existing container starts again afterwards (it failed with `Errno::ELOOP` on `vendor/bundle`); a data volume already left in that state is repaired when the container is recreated
