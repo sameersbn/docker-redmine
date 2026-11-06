@@ -105,6 +105,17 @@ make build FLAVOR=redmine VERSION=6.1.4
 make build FLAVOR=redmica VERSION=4.1.4
 ```
 
+### Push
+
+Push an already-built image using either the generic target or a flavor-specific shortcut:
+
+```bash
+make push FLAVOR=redmine VERSION=6.1.4
+make push FLAVOR=redmica VERSION=4.1.4
+make push-redmine
+make push-redmica
+```
+
 ### Start
 
 ```bash

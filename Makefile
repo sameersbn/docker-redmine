@@ -48,8 +48,8 @@ COMPOSE = COMPOSE_PROJECT_NAME=$(PROJECT_NAME) \
 
 TEST_RELEASE_COMPOSE = $(COMPOSE) -f docker-compose.yml -f docker-compose.test-release.yml
 
-.PHONY: all help build up down logs config ps restart quickstart stop purge test-release prepare-dirs generate-certs clean release \
-	build-redmine build-redmica up-redmine up-redmica down-redmine down-redmica logs-redmine logs-redmica config-redmine config-redmica
+.PHONY: all help build push up down logs config ps restart quickstart stop purge test-release prepare-dirs generate-certs clean release \
+	build-redmine build-redmica push-redmine push-redmica up-redmine up-redmica down-redmine down-redmica logs-redmine logs-redmica config-redmine config-redmica
 
 all: build
 
@@ -59,6 +59,8 @@ help:
 	@echo ""
 	@echo "   make build FLAVOR=redmine VERSION=6.1.4"
 	@echo "   make build FLAVOR=redmica VERSION=4.1.4"
+	@echo "   make push FLAVOR=redmine VERSION=6.1.4"
+	@echo "   make push FLAVOR=redmica VERSION=4.1.4"
 	@echo "   make up FLAVOR=redmine VERSION=6.1.4 APP_PORT=10083"
 	@echo "   make up FLAVOR=redmica VERSION=4.1.4 APP_PORT=10084"
 	@echo "   make down FLAVOR=redmine"
@@ -69,6 +71,8 @@ help:
 	@echo "   Preset shortcuts:"
 	@echo "   make build-redmine"
 	@echo "   make build-redmica"
+	@echo "   make push-redmine"
+	@echo "   make push-redmica"
 	@echo "   make up-redmine"
 	@echo "   make up-redmica"
 	@echo ""
@@ -78,6 +82,9 @@ build:
 		--build-arg REDMINE_VERSION=$(VERSION) \
 		--build-arg REDMINE_FLAVOR=$(FLAVOR) \
 		--tag=$(IMAGE) .
+
+push:
+	@docker push $(IMAGE)
 
 prepare-dirs:
 	sudo mkdir -p $(DATA_DIR) $(LOG_DIR) $(POSTGRES_DATA_DIR)
@@ -153,6 +160,12 @@ build-redmine:
 
 build-redmica:
 	$(MAKE) build FLAVOR=redmica VERSION=4.1.4 APP_PORT=10084
+
+push-redmine:
+	$(MAKE) push FLAVOR=redmine VERSION=6.1.4
+
+push-redmica:
+	$(MAKE) push FLAVOR=redmica VERSION=4.1.4
 
 up-redmine:
 	$(MAKE) up FLAVOR=redmine VERSION=6.1.4 APP_PORT=10083
