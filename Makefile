@@ -1,9 +1,9 @@
 IMAGE_REPO ?= yassan/redmine
 FLAVOR ?= redmine
-REDMINE_VERSION ?= 6.1.4
-REDMICA_VERSION ?= 4.1.4
-RUBY_IMAGE ?= ruby:3.4-slim-bookworm
-IMAGE_REVISION ?= 1
+REDMINE_VERSION ?= 6.1.6
+REDMICA_VERSION ?= 4.1.8
+RUBY_IMAGE ?= ruby:3.4.9-slim-bookworm@sha256:2d9297477b67f010204dbd70998e682798d6e3863c562e22aab28f4bf58f23ae
+IMAGE_REVISION ?= 2
 
 TZ ?= Asia/Tokyo
 
@@ -64,12 +64,12 @@ help:
 	@echo ""
 	@echo "-- Help Menu"
 	@echo ""
-	@echo "   make build FLAVOR=redmine VERSION=6.1.4"
-	@echo "   make build FLAVOR=redmica VERSION=4.1.4"
-	@echo "   make push FLAVOR=redmine VERSION=6.1.4"
-	@echo "   make push FLAVOR=redmica VERSION=4.1.4"
-	@echo "   make up FLAVOR=redmine VERSION=6.1.4 APP_PORT=10083"
-	@echo "   make up FLAVOR=redmica VERSION=4.1.4 APP_PORT=10084"
+	@echo "   make build FLAVOR=redmine VERSION=6.1.6"
+	@echo "   make build FLAVOR=redmica VERSION=4.1.8"
+	@echo "   make push FLAVOR=redmine VERSION=6.1.6"
+	@echo "   make push FLAVOR=redmica VERSION=4.1.8"
+	@echo "   make up FLAVOR=redmine VERSION=6.1.6 APP_PORT=10083"
+	@echo "   make up FLAVOR=redmica VERSION=4.1.8 APP_PORT=10084"
 	@echo "   make down FLAVOR=redmine"
 	@echo "   make down FLAVOR=redmica"
 	@echo "   make logs FLAVOR=redmine"

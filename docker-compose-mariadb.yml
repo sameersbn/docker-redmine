@@ -20,7 +20,7 @@ services:
 
   redmine:
     build: ./
-    image: docker.io/yassan/redmine:redmine-6.1.4
+    image: docker.io/yassan/redmine:redmine-6.1.6
     depends_on:
       - database
     environment:

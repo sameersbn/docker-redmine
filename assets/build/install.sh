@@ -5,7 +5,7 @@ GEM_CACHE_DIR="${REDMINE_BUILD_ASSETS_DIR}/cache"
 REDMINE_CACHE_DIR="/var/cache/redmine"
 
 BUILD_DEPENDENCIES="libcurl4-openssl-dev libssl-dev libmagickcore-dev libmagickwand-dev \
-                    libpq-dev libxslt1-dev libffi-dev libyaml-dev freetds-dev \
+                    libpq-dev libffi-dev libyaml-dev \
                     "
 
 ## Execute a command as REDMINE_USER
@@ -105,9 +105,6 @@ if [[ -d ${GEM_CACHE_DIR} ]]; then
 fi
 exec_as_redmine bundle config set path "${REDMINE_INSTALL_DIR}/vendor/bundle"
 exec_as_redmine bundle config set without development test
-
-# Prefer system libxml2/libxslt for nokogiri to improve native build stability.
-exec_as_redmine bundle config set build.nokogiri --use-system-libraries
 
 exec_as_redmine bundle install -j$(nproc)
 rm -f ${REDMINE_INSTALL_DIR}/config/database.yml

@@ -39,8 +39,8 @@ The image can be built in two flavors:
 
 Current defaults in this repository:
 
-- `redmine`: `6.1.4`
-- `redmica`: `4.1.4`
+- `redmine`: `6.1.6`
+- `redmica`: `4.1.8`
 
 The flavor is selected at build time through `REDMINE_FLAVOR`, and the application archive is downloaded accordingly.
 
@@ -70,7 +70,7 @@ make up-redmine
 This uses the defaults below:
 
 - flavor: `redmine`
-- version: `6.1.4`
+- version: `6.1.6`
 - app port: `10083`
 - database name: `redmine_production`
 
@@ -83,7 +83,7 @@ make up-redmica
 This uses the defaults below:
 
 - flavor: `redmica`
-- version: `4.1.4`
+- version: `4.1.8`
 - app port: `10084`
 - database name: `redmica_production`
 
@@ -101,8 +101,8 @@ Please allow the application a short time to bootstrap on the first run.
 ### Build
 
 ```bash
-make build FLAVOR=redmine VERSION=6.1.4
-make build FLAVOR=redmica VERSION=4.1.4
+make build FLAVOR=redmine VERSION=6.1.6
+make build FLAVOR=redmica VERSION=4.1.8
 ```
 
 ### Push
@@ -110,8 +110,8 @@ make build FLAVOR=redmica VERSION=4.1.4
 Push an already-built image using either the generic target or a flavor-specific shortcut:
 
 ```bash
-make push FLAVOR=redmine VERSION=6.1.4
-make push FLAVOR=redmica VERSION=4.1.4
+make push FLAVOR=redmine VERSION=6.1.6
+make push FLAVOR=redmica VERSION=4.1.8
 make push-redmine
 make push-redmica
 ```
@@ -119,29 +119,29 @@ make push-redmica
 ### Start
 
 ```bash
-make up FLAVOR=redmine VERSION=6.1.4 APP_PORT=10083
-make up FLAVOR=redmica VERSION=4.1.4 APP_PORT=10084
+make up FLAVOR=redmine VERSION=6.1.6 APP_PORT=10083
+make up FLAVOR=redmica VERSION=4.1.8 APP_PORT=10084
 ```
 
 ### Stop
 
 ```bash
-make down FLAVOR=redmine VERSION=6.1.4
-make down FLAVOR=redmica VERSION=4.1.4
+make down FLAVOR=redmine VERSION=6.1.6
+make down FLAVOR=redmica VERSION=4.1.8
 ```
 
 ### Logs
 
 ```bash
-make logs FLAVOR=redmine VERSION=6.1.4
-make logs FLAVOR=redmica VERSION=4.1.4
+make logs FLAVOR=redmine VERSION=6.1.6
+make logs FLAVOR=redmica VERSION=4.1.8
 ```
 
 ### Render Effective Compose Config
 
 ```bash
-make config FLAVOR=redmine VERSION=6.1.4
-make config FLAVOR=redmica VERSION=4.1.4
+make config FLAVOR=redmine VERSION=6.1.6
+make config FLAVOR=redmica VERSION=4.1.8
 ```
 
 Run `make help` for the shortcut targets and examples bundled with this repository.
@@ -154,10 +154,10 @@ Important parameters:
 
 - `FLAVOR`: `redmine` or `redmica`
 - `VERSION`: application version to build; defaults to the selected flavor's version
-- `REDMINE_VERSION`: default Redmine version, currently `6.1.4`
-- `REDMICA_VERSION`: default RedMica version, currently `4.1.4`
-- `RUBY_IMAGE`: Ruby base image, currently `ruby:3.4-slim-bookworm`
-- `IMAGE_REVISION`: persisted-Gem compatibility revision, currently `1`
+- `REDMINE_VERSION`: default Redmine version, currently `6.1.6`
+- `REDMICA_VERSION`: default RedMica version, currently `4.1.8`
+- `RUBY_IMAGE`: Ruby base image, currently `ruby:3.4.9-slim-bookworm` pinned to the tested manifest digest in the Makefile
+- `IMAGE_REVISION`: persisted-Gem compatibility revision, currently `2`
 - `APP_PORT`: published HTTP port
 - `TZ`: container timezone, default `Asia/Tokyo`
 - `DB_HOST`
@@ -170,12 +170,29 @@ Important parameters:
 Example:
 
 ```bash
-make up FLAVOR=redmica VERSION=4.1.4 APP_PORT=11084 IMAGE_REPO=yassan/redmine
+make up FLAVOR=redmica VERSION=4.1.8 APP_PORT=11084 IMAGE_REPO=yassan/redmine
 ```
 
 `make build FLAVOR=redmica` selects `REDMICA_VERSION`; an explicit `VERSION`
 still overrides that default. Pin `RUBY_IMAGE` to a tested tag or digest in
 release automation when reproducible rebuilds are required.
+
+## Upgrade Notes for Redmine 6.1.6 / RedMica 4.1.8
+
+Before replacing a running container, create and verify an application backup.
+Keep the old database and data volume untouched until the new image has passed
+the `/up` check and an authenticated smoke test. The first start refreshes the
+persisted Gem bundle and runs database migrations; do not point the old image at
+the migrated database afterward.
+
+RedMica 4.1.8 uses Rails 8.1.4 and Nokogiri 1.19.7 or newer. Redmine 6.1.6
+uses Rails 7.2.4. Both images are built and tested with Ruby 3.4.9 on Bookworm.
+The image now uses Nokogiri's native Linux gem rather than forcing system
+libxml2/libxslt at build time.
+
+Third-party plugins and themes are not covered unless they are explicitly
+included in a release test. Validate each production plugin against the target
+flavor and version before deployment.
 
 ## Persisted Gem Cache
 

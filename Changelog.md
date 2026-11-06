@@ -1,6 +1,9 @@
 # Changelog
 
 **unreleased**
+- Upgrade the default images to Redmine 6.1.6 and RedMica 4.1.8 on a digest-pinned Ruby 3.4.9 Bookworm base.
+- Use the precompiled Nokogiri Linux gem and remove unused libxml2/libxslt and FreeTDS build dependencies.
+- Map RedMica 4.1 releases to their Redmine 7.0.3-compatible migration baseline.
 - Preserve database command argument boundaries and keep MySQL passwords out of process arguments.
 - Support current Rails cache configuration when Memcached is enabled.
 - Restart Puma after installing plugins or themes, normalize copied theme permissions, and support repository-fetch cron jobs on current releases.

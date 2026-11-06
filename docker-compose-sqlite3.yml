@@ -1,7 +1,7 @@
 services:
   redmine:
     build: ./
-    image: docker.io/yassan/redmine:redmine-6.1.4
+    image: docker.io/yassan/redmine:redmine-6.1.6
     environment:
       - TZ=Asia/Kolkata
 

@@ -1,9 +1,9 @@
-ARG RUBY_IMAGE=ruby:3.4-slim-bookworm
+ARG RUBY_IMAGE=ruby:3.4.9-slim-bookworm@sha256:2d9297477b67f010204dbd70998e682798d6e3863c562e22aab28f4bf58f23ae
 FROM ${RUBY_IMAGE}
 
 LABEL maintainer="yassan0627@gmail.com"
 
-ARG REDMINE_VERSION=6.1.4
+ARG REDMINE_VERSION=6.1.6
 ARG REDMINE_FLAVOR=redmine
 ARG IMAGE_REVISION=1
 
@@ -28,7 +28,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
  && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
       supervisor logrotate nginx mariadb-client postgresql-client ca-certificates sudo tzdata \
       imagemagick subversion git cvs bzr mercurial darcs rsync locales openssh-client \
-      gcc g++ make patch pkg-config gettext-base libc6-dev zlib1g-dev libxml2-dev \
+      gcc g++ make patch pkg-config gettext-base libc6-dev zlib1g-dev \
       default-libmysqlclient-dev libmariadb-dev libpq5 libyaml-0-2 libcurl4 libssl3 uuid-dev xz-utils \
       libxslt1.1 libffi8 zlib1g gsfonts vim-tiny ghostscript sqlite3 libsqlite3-dev jq curl \
  && update-locale LANG=C.UTF-8 LC_MESSAGES=POSIX
