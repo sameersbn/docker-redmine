@@ -55,7 +55,7 @@ COMPOSE = COMPOSE_PROJECT_NAME=$(PROJECT_NAME) \
 
 TEST_RELEASE_COMPOSE = $(COMPOSE) -f docker-compose.yml -f docker-compose.test-release.yml
 
-.PHONY: all help build push up down logs config ps restart quickstart stop purge test-release prepare-dirs generate-certs clean release \
+.PHONY: all help build push up down logs config ps restart quickstart stop purge test-release ci-smoke prepare-dirs generate-certs clean release \
 	build-redmine build-redmica push-redmine push-redmica up-redmine up-redmica down-redmine down-redmica logs-redmine logs-redmica config-redmine config-redmica
 
 all: build
@@ -91,6 +91,10 @@ build:
 		--build-arg REDMINE_FLAVOR=$(FLAVOR) \
 		--build-arg IMAGE_REVISION=$(IMAGE_REVISION) \
 		--tag=$(IMAGE) .
+
+ci-smoke:
+	@test -n "$(CI_IMAGE)" || { echo "CI_IMAGE is required" >&2; exit 1; }
+	@./test/ci-smoke.sh "$(CI_IMAGE)" "$(FLAVOR)" "$(VERSION)"
 
 push:
 	@docker push $(IMAGE)

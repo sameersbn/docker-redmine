@@ -1,6 +1,8 @@
 # Changelog
 
 **unreleased**
+- Build and smoke-test Redmine and RedMica independently in CI before publishing the tested images.
+- Restrict registry login and pushes to `v*.*.*` release tags, with flavor-qualified version and latest tags.
 - Persist the full Propshaft asset tree, migrate away from the legacy plugin-only cache, and invalidate assets with build identity changes.
 - Install and synchronize custom themes before plugin migrations, including safe removal of data-managed themes.
 - Export the relative URL root during rake asset compilation and serve digest assets with immutable caching over HTTP and HTTPS.

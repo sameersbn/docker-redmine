@@ -173,6 +173,23 @@ Example:
 make up FLAVOR=redmica VERSION=4.1.8 APP_PORT=11084 IMAGE_REPO=yassan/redmine
 ```
 
+## CI and Release Tags
+
+GitHub Actions builds and smoke-tests both supported flavors for pull requests,
+the default branch, `*.*-stable` branches, and manual runs. Those events do not
+log in to a registry and never push images. A pushed Git tag matching
+`v*.*.*` is the only publishing event, and publication runs only after the
+same locally loaded image has passed its flavor smoke test.
+
+Each release publishes versioned and flavor-specific moving tags to Docker
+Hub. For the current versions these are `yassan/redmine:redmine-6.1.6`,
+`yassan/redmine:redmine-latest`, `yassan/redmine:redmica-4.1.8`, and
+`yassan/redmine:redmica-latest`. There is intentionally no unqualified
+`latest`, because it would not identify an application flavor. The workflow
+records the tested build digest and the pushed repository digest in the job
+summary. Create the release tag only after updating the version matrix,
+Makefile defaults, changelog, and release metadata tests together.
+
 `make build FLAVOR=redmica` selects `REDMICA_VERSION`; an explicit `VERSION`
 still overrides that default. Pin `RUBY_IMAGE` to a tested tag or digest in
 release automation when reproducible rebuilds are required.

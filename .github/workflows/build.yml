@@ -1,4 +1,4 @@
-name: Build and Publish
+name: Build, Test, and Publish
 
 on:
   push:
@@ -6,71 +6,97 @@ on:
       - master
       - '*.*-stable'
     tags:
-      - '*.*.*'
+      - 'v*.*.*'
   pull_request:
   workflow_dispatch:
-    branches:
-      - master
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_REPO: yassan/redmine
+  RUBY_IMAGE: ruby:3.4.9-slim-bookworm@sha256:2d9297477b67f010204dbd70998e682798d6e3863c562e22aab28f4bf58f23ae
+  IMAGE_REVISION: '3'
 
 jobs:
-  build-and-push-docker-image:
-    name: Build and Push Docker Image
+  static-tests:
+    name: Static regression tests
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Run shell regression tests
+        run: |
+          bash -n entrypoint.sh assets/build/install.sh assets/runtime/env-defaults assets/runtime/functions test/*.sh
+          bash test/cache-identity.sh
+          bash test/runtime-functions.sh
+          bash test/release-metadata.sh
+          bash test/assets-configuration.sh
+          bash test/ci-workflow.sh
+
+  build-test-publish:
+    name: ${{ matrix.flavor }} ${{ matrix.version }}
+    needs: static-tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: redmine
+            version: 6.1.6
+          - flavor: redmica
+            version: 4.1.8
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      -
-        name: Docker meta
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: |
-            sameersbn/redmine
-            ghcr.io/sameersbn/redmine
-          flavor: |
-            latest=false
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            # set latest tag for default branch
-            type=raw,value=latest,enable={{is_default_branch}}
-
       - name: Set up Docker Buildx
-        id: buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Login to DockerHub
-        if: github.event_name != 'pull_request'
+      - name: Build test image
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          push: false
+          tags: ci-redmine:${{ github.sha }}-${{ matrix.flavor }}
+          build-args: |
+            RUBY_IMAGE=${{ env.RUBY_IMAGE }}
+            REDMINE_FLAVOR=${{ matrix.flavor }}
+            REDMINE_VERSION=${{ matrix.version }}
+            IMAGE_REVISION=${{ env.IMAGE_REVISION }}
+
+      - name: Smoke test built image
+        env:
+          CI_IMAGE: ci-redmine:${{ github.sha }}-${{ matrix.flavor }}
+          FLAVOR: ${{ matrix.flavor }}
+          VERSION: ${{ matrix.version }}
+        run: make ci-smoke
+
+      - name: Record tested build digest
+        env:
+          BUILD_DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "${{ matrix.flavor }} ${{ matrix.version }} build digest \`${BUILD_DIGEST}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Login to Docker Hub
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Login to Github Packages
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      # - name: Login to Quay.io
-      #   if: github.event_name != 'pull_request'
-      #   uses: docker/login-action@v4
-      #   with:
-      #     registry: quay.io
-      #     username: ${{ secrets.QUAY_USERNAME }}
-      #     password: ${{ secrets.QUAY_TOKEN }}
-
-      - name: Build image and push to container registries
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-
-      - name: Image digest
-        run: echo ${{ steps.docker_build.outputs.digest }}
+      - name: Publish tested image
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          LOCAL_IMAGE: ci-redmine:${{ github.sha }}-${{ matrix.flavor }}
+          VERSION_TAG: ${{ env.IMAGE_REPO }}:${{ matrix.flavor }}-${{ matrix.version }}
+          LATEST_TAG: ${{ env.IMAGE_REPO }}:${{ matrix.flavor }}-latest
+        run: |
+          docker tag "$LOCAL_IMAGE" "$VERSION_TAG"
+          docker tag "$LOCAL_IMAGE" "$LATEST_TAG"
+          docker push "$VERSION_TAG"
+          docker push "$LATEST_TAG"
+          docker image inspect "$VERSION_TAG" --format '{{join .RepoDigests "\n"}}' >> "$GITHUB_STEP_SUMMARY"
