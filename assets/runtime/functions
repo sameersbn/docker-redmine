@@ -1143,17 +1143,20 @@ version_check() {
   CACHE_COMPAT_VERSION=
   CACHE_IMAGE_VERSION=
   CACHE_BUILD_IDENTITY=
+  CACHE_ASSET_IDENTITY=
   [[ -f "${REDMINE_DATA_DIR}/tmp/FLAVOR" ]] && CACHE_FLAVOR=$(cat "${REDMINE_DATA_DIR}/tmp/FLAVOR")
   [[ -f "${REDMINE_DATA_DIR}/tmp/VERSION" ]] && CACHE_VERSION=$(tail -n 1 "${REDMINE_DATA_DIR}/tmp/VERSION")
   [[ -f "${REDMINE_DATA_DIR}/tmp/COMPAT_VERSION" ]] && CACHE_COMPAT_VERSION=$(cat "${REDMINE_DATA_DIR}/tmp/COMPAT_VERSION")
   [[ -f "${REDMINE_DATA_DIR}/tmp/IMAGE_VERSION" ]] && CACHE_IMAGE_VERSION=$(cat "${REDMINE_DATA_DIR}/tmp/IMAGE_VERSION")
   [[ -f "${REDMINE_DATA_DIR}/tmp/BUILD_IDENTITY" ]] && CACHE_BUILD_IDENTITY=$(cat "${REDMINE_DATA_DIR}/tmp/BUILD_IDENTITY")
+  [[ -f "${REDMINE_DATA_DIR}/tmp/ASSET_IDENTITY" ]] && CACHE_ASSET_IDENTITY=$(cat "${REDMINE_DATA_DIR}/tmp/ASSET_IDENTITY")
 
   if [[ ! -f "${REDMINE_BUILD_IDENTITY_FILE}" ]]; then
     echo "ERROR: Missing build identity: ${REDMINE_BUILD_IDENTITY_FILE}" >&2
     return 1
   fi
   CURRENT_BUILD_IDENTITY=$(cat "${REDMINE_BUILD_IDENTITY_FILE}")
+  CURRENT_ASSET_IDENTITY="${CURRENT_BUILD_IDENTITY}|relative_url_root=${REDMINE_RELATIVE_URL_ROOT}"
 
   redmine_compat_version_or_error CURRENT_COMPAT_VERSION "${REDMINE_FLAVOR}" "${REDMINE_VERSION}" "upgrade checks" || return 1
 
@@ -1192,7 +1195,6 @@ version_check() {
 
   exec_as_redmine mkdir -p "${REDMINE_DATA_DIR}/tmp"
   exec_as_redmine mkdir -p "${REDMINE_DATA_DIR}/tmp/thumbnails"
-  exec_as_redmine mkdir -p "${REDMINE_DATA_DIR}/tmp/plugin_assets"
 
   if [[ "${CURRENT_BUILD_IDENTITY}" != "${CACHE_BUILD_IDENTITY}" ]]; then
     # Keep migration metadata and user-generated cache directories, but replace
@@ -1201,7 +1203,15 @@ version_check() {
     rm -rf "${REDMINE_DATA_DIR}/tmp/bundle" \
            "${REDMINE_DATA_DIR}/tmp/Gemfile.lock" \
            "${REDMINE_DATA_DIR}/tmp/plugins.sha1" \
+           "${REDMINE_DATA_DIR}/tmp/assets" \
+           "${REDMINE_DATA_DIR}/tmp/ASSET_IDENTITY" \
            "${REDMINE_DATA_DIR}/tmp/BUILD_IDENTITY"
+  fi
+
+  if [[ "${CURRENT_ASSET_IDENTITY}" != "${CACHE_ASSET_IDENTITY}" ]]; then
+    echo "New asset identity. Refreshing persisted assets"
+    rm -rf "${REDMINE_DATA_DIR}/tmp/assets" \
+           "${REDMINE_DATA_DIR}/tmp/ASSET_IDENTITY"
   fi
 
   # Setup cache
@@ -1230,6 +1240,28 @@ version_check() {
     fi
   fi
   rm -rf "${REDMINE_INSTALL_DIR}/vendor/bundle" "${REDMINE_INSTALL_DIR}/Gemfile.lock"
+
+  # Persist the complete Propshaft output. This replaces the obsolete
+  # plugin_assets-only cache and lets unchanged containers reuse the manifest.
+  if [[ ! -d "${REDMINE_DATA_DIR}/tmp/assets" ]]; then
+    if [[ -d "${REDMINE_INSTALL_DIR}/public/assets" ]]; then
+      exec_as_redmine cp -a "${REDMINE_INSTALL_DIR}/public/assets" "${REDMINE_DATA_DIR}/tmp/"
+    else
+      exec_as_redmine mkdir -p "${REDMINE_DATA_DIR}/tmp/assets"
+    fi
+  fi
+  mkdir -p "${REDMINE_INSTALL_DIR}/public"
+  rm -rf "${REDMINE_INSTALL_DIR}/public/assets"
+  ln -sf "${REDMINE_DATA_DIR}/tmp/assets" "${REDMINE_INSTALL_DIR}/public/assets"
+
+  printf '%s\n' "${CURRENT_ASSET_IDENTITY}" \
+    | exec_as_redmine tee "${REDMINE_DATA_DIR}/tmp/ASSET_IDENTITY.new" >/dev/null
+  exec_as_redmine mv "${REDMINE_DATA_DIR}/tmp/ASSET_IDENTITY.new" \
+    "${REDMINE_DATA_DIR}/tmp/ASSET_IDENTITY"
+
+  # The former cache is not used by Propshaft. Remove it only after the full
+  # assets directory is ready so legacy volumes migrate without a broken link.
+  rm -rf "${REDMINE_DATA_DIR}/tmp/plugin_assets"
 
   # Track docker image version in tmp cache
   printf '%s\n' "${REDMINE_FLAVOR}" | exec_as_redmine tee "${REDMINE_DATA_DIR}/tmp/FLAVOR" >/dev/null
@@ -1312,10 +1344,6 @@ install_plugins() {
     [[ -f ${REDMINE_DATA_DIR}/tmp/plugins.sha1 ]] && CURRENT_SHA1=$(cat ${REDMINE_DATA_DIR}/tmp/plugins.sha1)
     PLUGINS_SHA1=$(find ${REDMINE_PLUGINS_DIR} -type f -print0 | sort -z | xargs -0 sha1sum | sha1sum | awk '{print $1}')
     if [[ ${CURRENT_SHA1} != ${PLUGINS_SHA1} ]]; then
-      # remove the existing plugin assets
-      # this ensures there is no cruft when a plugin is removed.
-      rm -rf ${REDMINE_DATA_DIR}/tmp/plugin_assets/*
-
       echo "Installing gems required by plugins..."
       exec_as_redmine bundle config set --local path "${REDMINE_INSTALL_DIR}/vendor/bundle"
       exec_as_redmine bundle config unset --local without || true
@@ -1343,7 +1371,27 @@ install_plugins() {
 install_themes() {
   if [[ -d ${REDMINE_THEMES_DIR} ]]; then
     echo "Installing themes..."
+
+    # Remove only custom themes managed by the data directory. Redmine's
+    # built-in themes remain in the image even when the custom source is empty.
+    local managed_themes_file="${REDMINE_DATA_DIR}/tmp/themes-managed"
+    local theme
+    mkdir -p "${REDMINE_DATA_DIR}/tmp"
+    if [[ -f ${managed_themes_file} ]]; then
+      while IFS= read -r theme; do
+        [[ ${theme} =~ ^[A-Za-z0-9._-]+$ ]] || continue
+        if [[ ! -d "${REDMINE_THEMES_DIR}/${theme}" ]]; then
+          rm -rf "${REDMINE_INSTALL_DIR}/themes/${theme}"
+        fi
+      done < "${managed_themes_file}"
+    fi
+
     rsync -avq --chown=${REDMINE_USER}:${REDMINE_USER} --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r ${REDMINE_THEMES_DIR}/ ${REDMINE_INSTALL_DIR}/themes/
+
+    find "${REDMINE_THEMES_DIR}" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' \
+      | LC_ALL=C sort > "${managed_themes_file}.new"
+    chown ${REDMINE_USER}: "${managed_themes_file}.new"
+    mv "${managed_themes_file}.new" "${managed_themes_file}"
   fi
 }
 

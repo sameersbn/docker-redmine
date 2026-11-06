@@ -157,7 +157,7 @@ Important parameters:
 - `REDMINE_VERSION`: default Redmine version, currently `6.1.6`
 - `REDMICA_VERSION`: default RedMica version, currently `4.1.8`
 - `RUBY_IMAGE`: Ruby base image, currently `ruby:3.4.9-slim-bookworm` pinned to the tested manifest digest in the Makefile
-- `IMAGE_REVISION`: persisted-Gem compatibility revision, currently `2`
+- `IMAGE_REVISION`: persisted cache compatibility revision, currently `3`
 - `APP_PORT`: published HTTP port
 - `TZ`: container timezone, default `Asia/Tokyo`
 - `DB_HOST`
@@ -193,6 +193,26 @@ libxml2/libxslt at build time.
 Third-party plugins and themes are not covered unless they are explicitly
 included in a release test. Validate each production plugin against the target
 flavor and version before deployment.
+
+## Asset Cache and Custom Themes
+
+The complete Propshaft `public/assets` tree is persisted under the data
+volume's `tmp/assets` directory. An unchanged image reuses that manifest;
+changing the application, Ruby platform, lockfile, or `IMAGE_REVISION` removes
+it and builds a fresh tree. Legacy `tmp/plugin_assets` caches are removed after
+the full-tree cache has been prepared.
+
+Custom themes are copied before plugin migrations so any Rails boot triggered
+by a plugin sees the theme assets. The runtime tracks only theme directory
+names originating in the data volume, allowing a removed custom theme to be
+deleted without removing Redmine's built-in themes. Redmine 6.1.6 and RedMica
+4.1.8 detect added, changed, and removed assets by content, including files
+from archives whose modification times are older than the current manifest.
+
+For sub-URI deployments, set `REDMINE_RELATIVE_URL_ROOT` (for example,
+`/redmine`) before the first start. It is exported to rake-driven precompiles,
+and changing it invalidates the persisted asset manifest automatically while
+leaving the compatible persisted Gem bundle in place.
 
 ## Persisted Gem Cache
 

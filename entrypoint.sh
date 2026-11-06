@@ -15,8 +15,10 @@ case ${1} in
       app:start)
         version_check
         migrate_database
-        install_plugins
+        # Plugin migration can boot Rails and compile assets, so custom themes
+        # must already be present.
         install_themes
+        install_plugins
 
         if [[ -f ${REDMINE_DATA_DIR}/entrypoint.custom.sh ]]; then
           echo "Executing entrypoint.custom.sh..."
@@ -29,8 +31,8 @@ case ${1} in
       app:init)
         version_check
         migrate_database
-        install_plugins
         install_themes
+        install_plugins
         ;;
       app:rake)
         shift 1

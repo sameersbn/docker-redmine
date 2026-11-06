@@ -1,6 +1,9 @@
 # Changelog
 
 **unreleased**
+- Persist the full Propshaft asset tree, migrate away from the legacy plugin-only cache, and invalidate assets with build identity changes.
+- Install and synchronize custom themes before plugin migrations, including safe removal of data-managed themes.
+- Export the relative URL root during rake asset compilation and serve digest assets with immutable caching over HTTP and HTTPS.
 - Upgrade the default images to Redmine 6.1.6 and RedMica 4.1.8 on a digest-pinned Ruby 3.4.9 Bookworm base.
 - Use the precompiled Nokogiri Linux gem and remove unused libxml2/libxslt and FreeTDS build dependencies.
 - Map RedMica 4.1 releases to their Redmine 7.0.3-compatible migration baseline.

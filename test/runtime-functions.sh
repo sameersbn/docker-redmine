@@ -99,6 +99,14 @@ install_themes
 test "$(stat -c '%a' "${REDMINE_INSTALL_DIR}/themes/restricted")" = 755
 test "$(stat -c '%a' "${REDMINE_INSTALL_DIR}/themes/restricted/theme.css")" = 644
 
+# Removing a data-managed theme removes its installed copy without touching a
+# built-in theme supplied by the application image.
+mkdir -p "${REDMINE_INSTALL_DIR}/themes/builtin"
+rm -rf "${REDMINE_THEMES_DIR}/restricted"
+install_themes
+test ! -e "${REDMINE_INSTALL_DIR}/themes/restricted"
+test -d "${REDMINE_INSTALL_DIR}/themes/builtin"
+
 grep -Fq 'supervisorctl restart puma' "${ROOT_DIR}/assets/tools/redmine-install-plugins"
 grep -Fq 'supervisorctl restart puma' "${ROOT_DIR}/assets/tools/redmine-install-themes"
 grep -Fq './bin/rails runner' "${ROOT_DIR}/assets/runtime/functions"

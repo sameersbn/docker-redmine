@@ -15,6 +15,13 @@ REDMINE_BACKUPS_DIR=${REDMINE_BACKUPS_DIR:-$REDMINE_DATA_DIR/backups}
 
 REDMINE_HTTPS=${REDMINE_HTTPS:-false}
 REDMINE_RELATIVE_URL_ROOT=${REDMINE_RELATIVE_URL_ROOT:-/}
+# Rake-driven asset compilation does not load puma.rb. Export the sub-URI so
+# Propshaft also embeds it in CSS url() references during those code paths.
+if [[ ${REDMINE_RELATIVE_URL_ROOT} != / ]]; then
+  export RAILS_RELATIVE_URL_ROOT=${REDMINE_RELATIVE_URL_ROOT}
+else
+  unset RAILS_RELATIVE_URL_ROOT
+fi
 REDMINE_PORT=${REDMINE_PORT:-}
 if [[ $REDMINE_HTTPS == true ]]; then
   REDMINE_PORT=${REDMINE_PORT:-443}
