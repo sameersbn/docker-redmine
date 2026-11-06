@@ -106,7 +106,7 @@ redmine_compat_version_or_error() {
 ## Execute a command as REDMINE_USER
 exec_as_redmine() {
   if [[ $(whoami) == ${REDMINE_USER} ]]; then
-    $@
+    "$@"
   else
     sudo -HEu ${REDMINE_USER} "$@"
   fi
@@ -348,21 +348,21 @@ redmine_check_database_connection() {
     return 0
   fi
 
+  local -a prog
   case ${DB_ADAPTER} in
     mysql2)
-      prog="mysqladmin -h ${DB_HOST} -P ${DB_PORT} -u ${DB_USER} ${DB_PASS:+-p$DB_PASS} status"
+      prog=(mysqladmin -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" status)
       ;;
     postgresql)
-      prog=$(find /usr/lib/postgresql/ -name pg_isready)
-      prog="${prog} -h ${DB_HOST} -p ${DB_PORT} -U ${DB_USER} -d ${DB_NAME} -t 1"
+      prog=(pg_isready -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -d "${DB_NAME}" -t 1)
       ;;
     sqlite3)
       # No need to wait for sqlite db to start up
-      prog="true"
+      prog=(true)
       ;;
   esac
   timeout=60
-  while ! exec_as_redmine ${prog} >/dev/null 2>&1
+  while ! MYSQL_PWD="${DB_PASS}" exec_as_redmine "${prog[@]}" >/dev/null 2>&1
   do
     timeout=$((timeout - 1))
     if [[ $timeout -eq 0 ]]; then
@@ -381,16 +381,16 @@ redmine_check_mysql_database_tx_isolation() {
   # https://www.redmine.org/projects/redmine/wiki/MySQL_configuration
   if [[ ${DB_ADAPTER} == mysql2 ]]; then
     echo -n "Checking transaction isolation level... "
-    mysql_cmd="mysql \
-          --host "${DB_HOST}" --port "${DB_PORT}" \
-          --user "${DB_USER}" --default-character-set "${DB_ENCODING}" \
-          --skip-column-names \
-          --silent "
-    if ! isolation_lvl=$( MYSQL_PWD="${DB_PASS}" $mysql_cmd \
+    local -a mysql_cmd=(mysql
+          --host "${DB_HOST}" --port "${DB_PORT}"
+          --user "${DB_USER}" --default-character-set "${DB_ENCODING}"
+          --skip-column-names
+          --silent)
+    if ! isolation_lvl=$(MYSQL_PWD="${DB_PASS}" exec_as_redmine "${mysql_cmd[@]}" \
           --execute="SELECT @@GLOBAL.tx_isolation;" 2> /dev/null )
     then
       # try the new name of the variable, mysql 8+
-      if ! isolation_lvl=$( MYSQL_PWD="${DB_PASS}" $mysql_cmd \
+      if ! isolation_lvl=$(MYSQL_PWD="${DB_PASS}" exec_as_redmine "${mysql_cmd[@]}" \
             --execute="SELECT @@GLOBAL.transaction_isolation;" )
       then
         echo
@@ -455,10 +455,8 @@ redmine_configure_memcached() {
   if [[ ${MEMCACHE_ENABLED} == true ]]; then
     echo "Configuring redmine::memcached..."
     {
-      echo "config.gem 'dalli'"
       echo "config.action_controller.perform_caching  = true"
-      echo "config.cache_classes = true"
-      echo "config.cache_store = :mem_cache_store, \"${MEMCACHE_HOST}:${MEMCACHE_PORT}\""
+      echo "config.cache_store = :mem_cache_store, \"${MEMCACHE_HOST}:${MEMCACHE_PORT}\", { pool: false }"
     } >> "${REDMINE_ADDITIONAL_CONFIG}"
   fi
 }
@@ -652,18 +650,7 @@ redmine_configure_fetch_commits() {
       crontab -u ${REDMINE_USER} -l >/tmp/cron.${REDMINE_USER}
       if ! grep -q 'Repository.fetch_changesets' /tmp/cron.${REDMINE_USER}; then
         echo "Configuring redmine::fetch_commits..."
-        case ${REDMINE_VERSION} in
-          2.*)
-            echo "@${REDMINE_FETCH_COMMITS} cd ${REDMINE_HOME}/redmine && ./script/rails runner \"Repository.fetch_changesets\" -e ${RAILS_ENV} >> ${REDMINE_LOG_DIR}/redmine/cron_rake.log 2>&1" >>/tmp/cron.${REDMINE_USER}
-            ;;
-          3.*|4.*|5.*)
-            echo "@${REDMINE_FETCH_COMMITS} cd ${REDMINE_HOME}/redmine && ./bin/rails runner \"Repository.fetch_changesets\" -e ${RAILS_ENV} >> ${REDMINE_LOG_DIR}/redmine/cron_rake.log 2>&1" >>/tmp/cron.${REDMINE_USER}
-            ;;
-          *)
-            echo "ERROR: Unsupported Redmine version (${REDMINE_VERSION})"
-            return 1
-            ;;
-        esac
+        echo "@${REDMINE_FETCH_COMMITS} cd ${REDMINE_HOME}/redmine && ./bin/rails runner \"Repository.fetch_changesets\" -e ${RAILS_ENV} >> ${REDMINE_LOG_DIR}/redmine/cron_rake.log 2>&1" >>/tmp/cron.${REDMINE_USER}
         crontab -u ${REDMINE_USER} /tmp/cron.${REDMINE_USER}
       fi
       rm -rf /tmp/cron.${REDMINE_USER}
@@ -1356,7 +1343,7 @@ install_plugins() {
 install_themes() {
   if [[ -d ${REDMINE_THEMES_DIR} ]]; then
     echo "Installing themes..."
-    rsync -avq --chown=${REDMINE_USER}:${REDMINE_USER} ${REDMINE_THEMES_DIR}/ ${REDMINE_INSTALL_DIR}/themes/
+    rsync -avq --chown=${REDMINE_USER}:${REDMINE_USER} --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r ${REDMINE_THEMES_DIR}/ ${REDMINE_INSTALL_DIR}/themes/
   fi
 }
 

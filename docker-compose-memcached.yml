@@ -7,6 +7,11 @@ services:
       - DB_NAME=redmine_production
     volumes:
       - /srv/docker/redmine/postgresql:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U redmine -d redmine_production"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   memcached:
     image: memcached:alpine
@@ -18,8 +23,10 @@ services:
     build: ./
     image: docker.io/yassan/redmine:redmine-6.1.4
     depends_on:
-      - postgresql
-      - memcached
+      postgresql:
+        condition: service_healthy
+      memcached:
+        condition: service_started
     environment:
       - TZ=Asia/Kolkata
 

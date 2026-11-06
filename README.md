@@ -233,6 +233,11 @@ This repository still contains additional compose examples inherited from upstre
 - [`docker-compose-ssl.yml`](./docker-compose-ssl.yml)
 - [`docker-compose-memcached.yml`](./docker-compose-memcached.yml)
 
+The Memcached example waits for PostgreSQL readiness before starting Redmine and uses
+the cache client directly for compatibility across the supported Rails versions. Runtime
+database checks preserve individual connection arguments, including values containing
+spaces, and pass MySQL passwords through `MYSQL_PWD` rather than command-line options.
+
 Treat them as secondary examples. The primary supported path in this fork is the default PostgreSQL-based `docker-compose.yml`.
 
 ## Configuration

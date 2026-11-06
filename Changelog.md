@@ -1,6 +1,9 @@
 # Changelog
 
 **unreleased**
+- Preserve database command argument boundaries and keep MySQL passwords out of process arguments.
+- Support current Rails cache configuration when Memcached is enabled.
+- Restart Puma after installing plugins or themes, normalize copied theme permissions, and support repository-fetch cron jobs on current releases.
 - Select the default application version by flavor in the Makefile.
 - Make the Ruby base image and persisted-Gem compatibility revision explicit build inputs.
 - Refresh persisted gems when application, Ruby platform, image revision, or lockfile identity changes.
