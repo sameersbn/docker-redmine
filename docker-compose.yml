@@ -18,8 +18,10 @@ services:
     build:
       context: ./
       args:
+        RUBY_IMAGE: ${RUBY_IMAGE:?RUBY_IMAGE is required}
         REDMINE_VERSION: ${REDMINE_VERSION:?REDMINE_VERSION is required}
         REDMINE_FLAVOR: ${REDMINE_FLAVOR:?REDMINE_FLAVOR is required}
+        IMAGE_REVISION: ${IMAGE_REVISION:?IMAGE_REVISION is required}
     image: ${IMAGE:?IMAGE is required}
     depends_on:
       postgresql:

@@ -1,6 +1,9 @@
 IMAGE_REPO ?= yassan/redmine
 FLAVOR ?= redmine
-VERSION ?= 6.1.4
+REDMINE_VERSION ?= 6.1.4
+REDMICA_VERSION ?= 4.1.4
+RUBY_IMAGE ?= ruby:3.4-slim-bookworm
+IMAGE_REVISION ?= 1
 
 TZ ?= Asia/Tokyo
 
@@ -8,9 +11,11 @@ CERTS_DIR ?= certs
 CERT_FILES := $(CERTS_DIR)/redmine.crt $(CERTS_DIR)/dhparam.pem
 
 ifeq ($(FLAVOR),redmine)
+VERSION ?= $(REDMINE_VERSION)
 APP_PORT ?= 10083
 DB_NAME ?= redmine_production
 else ifeq ($(FLAVOR),redmica)
+VERSION ?= $(REDMICA_VERSION)
 APP_PORT ?= 10084
 DB_NAME ?= redmica_production
 else
@@ -34,6 +39,8 @@ COMPOSE = COMPOSE_PROJECT_NAME=$(PROJECT_NAME) \
 	IMAGE=$(IMAGE) \
 	REDMINE_VERSION=$(VERSION) \
 	REDMINE_FLAVOR=$(FLAVOR) \
+	RUBY_IMAGE=$(RUBY_IMAGE) \
+	IMAGE_REVISION=$(IMAGE_REVISION) \
 	TZ=$(TZ) \
 	APP_PORT=$(APP_PORT) \
 	DATA_DIR=$(DATA_DIR) \
@@ -79,8 +86,10 @@ help:
 
 build:
 	@docker build \
+		--build-arg RUBY_IMAGE=$(RUBY_IMAGE) \
 		--build-arg REDMINE_VERSION=$(VERSION) \
 		--build-arg REDMINE_FLAVOR=$(FLAVOR) \
+		--build-arg IMAGE_REVISION=$(IMAGE_REVISION) \
 		--tag=$(IMAGE) .
 
 push:
@@ -156,37 +165,37 @@ release:
 	@echo "Open https://github.com/sameersbn/docker-redmine/releases and Draft new release"
 
 build-redmine:
-	$(MAKE) build FLAVOR=redmine VERSION=6.1.4 APP_PORT=10083
+	$(MAKE) build FLAVOR=redmine APP_PORT=10083
 
 build-redmica:
-	$(MAKE) build FLAVOR=redmica VERSION=4.1.4 APP_PORT=10084
+	$(MAKE) build FLAVOR=redmica APP_PORT=10084
 
 push-redmine:
-	$(MAKE) push FLAVOR=redmine VERSION=6.1.4
+	$(MAKE) push FLAVOR=redmine
 
 push-redmica:
-	$(MAKE) push FLAVOR=redmica VERSION=4.1.4
+	$(MAKE) push FLAVOR=redmica
 
 up-redmine:
-	$(MAKE) up FLAVOR=redmine VERSION=6.1.4 APP_PORT=10083
+	$(MAKE) up FLAVOR=redmine APP_PORT=10083
 
 up-redmica:
-	$(MAKE) up FLAVOR=redmica VERSION=4.1.4 APP_PORT=10084
+	$(MAKE) up FLAVOR=redmica APP_PORT=10084
 
 down-redmine:
-	$(MAKE) down FLAVOR=redmine VERSION=6.1.4 APP_PORT=10083
+	$(MAKE) down FLAVOR=redmine APP_PORT=10083
 
 down-redmica:
-	$(MAKE) down FLAVOR=redmica VERSION=4.1.4 APP_PORT=10084
+	$(MAKE) down FLAVOR=redmica APP_PORT=10084
 
 logs-redmine:
-	$(MAKE) logs FLAVOR=redmine VERSION=6.1.4 APP_PORT=10083
+	$(MAKE) logs FLAVOR=redmine APP_PORT=10083
 
 logs-redmica:
-	$(MAKE) logs FLAVOR=redmica VERSION=4.1.4 APP_PORT=10084
+	$(MAKE) logs FLAVOR=redmica APP_PORT=10084
 
 config-redmine:
-	$(MAKE) config FLAVOR=redmine VERSION=6.1.4 APP_PORT=10083
+	$(MAKE) config FLAVOR=redmine APP_PORT=10083
 
 config-redmica:
-	$(MAKE) config FLAVOR=redmica VERSION=4.1.4 APP_PORT=10084
+	$(MAKE) config FLAVOR=redmica APP_PORT=10084

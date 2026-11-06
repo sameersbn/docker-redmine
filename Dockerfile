@@ -1,12 +1,15 @@
-FROM ruby:3.4-slim-bookworm
+ARG RUBY_IMAGE=ruby:3.4-slim-bookworm
+FROM ${RUBY_IMAGE}
 
 LABEL maintainer="yassan0627@gmail.com"
 
 ARG REDMINE_VERSION=6.1.4
 ARG REDMINE_FLAVOR=redmine
+ARG IMAGE_REVISION=1
 
 ENV REDMINE_VERSION=${REDMINE_VERSION} \
     REDMINE_FLAVOR=${REDMINE_FLAVOR} \
+    REDMINE_IMAGE_REVISION=${IMAGE_REVISION} \
     REDMINE_USER="redmine" \
     REDMINE_HOME="/home/redmine" \
     REDMINE_LOG_DIR="/var/log/redmine" \

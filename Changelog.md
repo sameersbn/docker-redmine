@@ -1,5 +1,11 @@
 # Changelog
 
+**unreleased**
+- Select the default application version by flavor in the Makefile.
+- Make the Ruby base image and persisted-Gem compatibility revision explicit build inputs.
+- Refresh persisted gems when application, Ruby platform, image revision, or lockfile identity changes.
+- Preserve migration metadata during cache refresh and retry incomplete bundle copies safely.
+
 **redmine6.1.4-redmica4.1.4**
 - redmine: upgrade to v6.1.4 <https://www.redmine.org/news/162>
 - redmica: upgrade to v4.1.4 <https://github.com/redmica/redmica/releases/tag/v4.1.4>

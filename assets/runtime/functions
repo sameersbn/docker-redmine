@@ -12,7 +12,8 @@ REDMINE_SECRET_CONFIG="${REDMINE_INSTALL_DIR}/config/initializers/secret_token.r
 REDMINE_ADDITIONAL_CONFIG="${REDMINE_INSTALL_DIR}/config/additional_environment.rb"
 REDMINE_NGINX_CONFIG="/etc/nginx/sites-enabled/redmine"
 
-IMAGE_VERSION=$(cat /VERSION)
+IMAGE_VERSION=$(cat "${REDMINE_IMAGE_VERSION_FILE:-/VERSION}")
+REDMINE_BUILD_IDENTITY_FILE=${REDMINE_BUILD_IDENTITY_FILE:-${REDMINE_ASSETS_DIR}/BUILD_IDENTITY}
 
 # Read YAML file from Bash script
 # Credits: https://gist.github.com/pkuczynski/8665367
@@ -1154,10 +1155,18 @@ version_check() {
   CACHE_VERSION=
   CACHE_COMPAT_VERSION=
   CACHE_IMAGE_VERSION=
+  CACHE_BUILD_IDENTITY=
   [[ -f "${REDMINE_DATA_DIR}/tmp/FLAVOR" ]] && CACHE_FLAVOR=$(cat "${REDMINE_DATA_DIR}/tmp/FLAVOR")
   [[ -f "${REDMINE_DATA_DIR}/tmp/VERSION" ]] && CACHE_VERSION=$(tail -n 1 "${REDMINE_DATA_DIR}/tmp/VERSION")
   [[ -f "${REDMINE_DATA_DIR}/tmp/COMPAT_VERSION" ]] && CACHE_COMPAT_VERSION=$(cat "${REDMINE_DATA_DIR}/tmp/COMPAT_VERSION")
   [[ -f "${REDMINE_DATA_DIR}/tmp/IMAGE_VERSION" ]] && CACHE_IMAGE_VERSION=$(cat "${REDMINE_DATA_DIR}/tmp/IMAGE_VERSION")
+  [[ -f "${REDMINE_DATA_DIR}/tmp/BUILD_IDENTITY" ]] && CACHE_BUILD_IDENTITY=$(cat "${REDMINE_DATA_DIR}/tmp/BUILD_IDENTITY")
+
+  if [[ ! -f "${REDMINE_BUILD_IDENTITY_FILE}" ]]; then
+    echo "ERROR: Missing build identity: ${REDMINE_BUILD_IDENTITY_FILE}" >&2
+    return 1
+  fi
+  CURRENT_BUILD_IDENTITY=$(cat "${REDMINE_BUILD_IDENTITY_FILE}")
 
   redmine_compat_version_or_error CURRENT_COMPAT_VERSION "${REDMINE_FLAVOR}" "${REDMINE_VERSION}" "upgrade checks" || return 1
 
@@ -1194,21 +1203,44 @@ version_check() {
     return 1
   fi
 
-  if [[ "${IMAGE_VERSION}" != "${CACHE_IMAGE_VERSION}" ]]; then
-    # If IMAGE_VERSION has changed, we need to clear the cache
-    echo "New image version. Clearing cache"
-    rm -rf "${REDMINE_DATA_DIR}/tmp"
-    exec_as_redmine mkdir -p "${REDMINE_DATA_DIR}/tmp"
-    exec_as_redmine mkdir -p "${REDMINE_DATA_DIR}/tmp/thumbnails"
-    exec_as_redmine mkdir -p "${REDMINE_DATA_DIR}/tmp/plugin_assets"
-    exec_as_redmine chmod -R u+rw,go+r "${REDMINE_DATA_DIR}/tmp"
+  exec_as_redmine mkdir -p "${REDMINE_DATA_DIR}/tmp"
+  exec_as_redmine mkdir -p "${REDMINE_DATA_DIR}/tmp/thumbnails"
+  exec_as_redmine mkdir -p "${REDMINE_DATA_DIR}/tmp/plugin_assets"
+
+  if [[ "${CURRENT_BUILD_IDENTITY}" != "${CACHE_BUILD_IDENTITY}" ]]; then
+    # Keep migration metadata and user-generated cache directories, but replace
+    # gems and force plugin dependency/migration checks for the new image.
+    echo "New build identity. Refreshing persisted gems"
+    rm -rf "${REDMINE_DATA_DIR}/tmp/bundle" \
+           "${REDMINE_DATA_DIR}/tmp/Gemfile.lock" \
+           "${REDMINE_DATA_DIR}/tmp/plugins.sha1" \
+           "${REDMINE_DATA_DIR}/tmp/BUILD_IDENTITY"
   fi
 
   # Setup cache
   # copy the installed gems and Gemfile.lock to ${REDMINE_DATA_DIR}/tmp/
-  if [[ ! -d "${REDMINE_DATA_DIR}/tmp/bundle" ]]; then
-    exec_as_redmine cp -a "${REDMINE_INSTALL_DIR}/vendor/bundle" "${REDMINE_DATA_DIR}/tmp/"
-    exec_as_redmine cp -a "${REDMINE_INSTALL_DIR}/Gemfile.lock" "${REDMINE_DATA_DIR}/tmp/"
+  if [[ ! -d "${REDMINE_DATA_DIR}/tmp/bundle" || ! -f "${REDMINE_DATA_DIR}/tmp/Gemfile.lock" ]]; then
+    rm -rf "${REDMINE_DATA_DIR}/tmp/bundle" \
+           "${REDMINE_DATA_DIR}/tmp/Gemfile.lock" \
+           "${REDMINE_DATA_DIR}/tmp/BUILD_IDENTITY"
+    if ! exec_as_redmine cp -a "${REDMINE_INSTALL_DIR}/vendor/bundle" "${REDMINE_DATA_DIR}/tmp/"; then
+      echo "ERROR: Failed to persist the image bundle" >&2
+      rm -rf "${REDMINE_DATA_DIR}/tmp/bundle"
+      return 1
+    fi
+    if ! exec_as_redmine cp -a "${REDMINE_INSTALL_DIR}/Gemfile.lock" "${REDMINE_DATA_DIR}/tmp/"; then
+      echo "ERROR: Failed to persist the image Gemfile.lock" >&2
+      rm -rf "${REDMINE_DATA_DIR}/tmp/bundle" "${REDMINE_DATA_DIR}/tmp/Gemfile.lock"
+      return 1
+    fi
+    if ! exec_as_redmine cp "${REDMINE_BUILD_IDENTITY_FILE}" "${REDMINE_DATA_DIR}/tmp/BUILD_IDENTITY.new" \
+       || ! exec_as_redmine mv "${REDMINE_DATA_DIR}/tmp/BUILD_IDENTITY.new" "${REDMINE_DATA_DIR}/tmp/BUILD_IDENTITY"; then
+      echo "ERROR: Failed to publish the persisted bundle identity" >&2
+      rm -rf "${REDMINE_DATA_DIR}/tmp/bundle" \
+             "${REDMINE_DATA_DIR}/tmp/Gemfile.lock" \
+             "${REDMINE_DATA_DIR}/tmp/BUILD_IDENTITY.new"
+      return 1
+    fi
   fi
   rm -rf "${REDMINE_INSTALL_DIR}/vendor/bundle" "${REDMINE_INSTALL_DIR}/Gemfile.lock"
 

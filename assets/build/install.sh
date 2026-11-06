@@ -112,6 +112,20 @@ exec_as_redmine bundle config set build.nokogiri --use-system-libraries
 exec_as_redmine bundle install -j$(nproc)
 rm -f ${REDMINE_INSTALL_DIR}/config/database.yml
 
+# Record everything that makes the persisted bundle compatible with this image.
+# IMAGE_REVISION must be bumped when runtime or native-library changes require a
+# fresh bundle but do not change the application lockfile or Ruby platform.
+{
+  echo "schema=1"
+  echo "flavor=${REDMINE_FLAVOR}"
+  echo "application_version=${REDMINE_VERSION}"
+  echo "image_revision=${REDMINE_IMAGE_REVISION}"
+  echo "ruby_engine=$(ruby -e 'print RUBY_ENGINE')"
+  echo "ruby_version=$(ruby -e 'print RUBY_VERSION')"
+  echo "ruby_platform=$(ruby -e 'print RUBY_PLATFORM')"
+  echo "gemfile_lock_sha256=$(sha256sum ${REDMINE_INSTALL_DIR}/Gemfile.lock | awk '{print $1}')"
+} > "${REDMINE_ASSETS_DIR}/BUILD_IDENTITY"
+
 # finalize redmine installation
 exec_as_redmine mkdir -p ${REDMINE_INSTALL_DIR}/tmp ${REDMINE_INSTALL_DIR}/tmp/pdf ${REDMINE_INSTALL_DIR}/tmp/pids ${REDMINE_INSTALL_DIR}/tmp/sockets
 

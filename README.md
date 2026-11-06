@@ -153,7 +153,11 @@ The default runtime is driven by variables exported through the `Makefile` into 
 Important parameters:
 
 - `FLAVOR`: `redmine` or `redmica`
-- `VERSION`: application version to build
+- `VERSION`: application version to build; defaults to the selected flavor's version
+- `REDMINE_VERSION`: default Redmine version, currently `6.1.4`
+- `REDMICA_VERSION`: default RedMica version, currently `4.1.4`
+- `RUBY_IMAGE`: Ruby base image, currently `ruby:3.4-slim-bookworm`
+- `IMAGE_REVISION`: persisted-Gem compatibility revision, currently `1`
 - `APP_PORT`: published HTTP port
 - `TZ`: container timezone, default `Asia/Tokyo`
 - `DB_HOST`
@@ -168,6 +172,30 @@ Example:
 ```bash
 make up FLAVOR=redmica VERSION=4.1.4 APP_PORT=11084 IMAGE_REPO=yassan/redmine
 ```
+
+`make build FLAVOR=redmica` selects `REDMICA_VERSION`; an explicit `VERSION`
+still overrides that default. Pin `RUBY_IMAGE` to a tested tag or digest in
+release automation when reproducible rebuilds are required.
+
+## Persisted Gem Cache
+
+The image copies its bundled gems and `Gemfile.lock` into the data volume on
+first start. A build identity prevents a new application or Ruby image from
+silently reusing incompatible gems. It includes the flavor and application
+version, `IMAGE_REVISION`, Ruby engine/version/platform, and the lockfile hash.
+
+Increase `IMAGE_REVISION` whenever a runtime or native-library change requires
+a fresh bundle but does not otherwise change those fields. When the identity
+changes, only the persisted bundle, lockfile, and plugin success hash are
+invalidated; database migration metadata, thumbnails, and plugin assets remain.
+The new identity is stored only after the replacement bundle and lockfile have
+both been copied, so a failed copy is retried on the next start.
+
+Legacy volumes without build identity metadata are refreshed once. To recover
+from a damaged cache, stop the container, back up the data volume, and remove
+only `tmp/bundle`, `tmp/Gemfile.lock`, and `tmp/BUILD_IDENTITY`; the next start
+restores them from the image. Do not remove `tmp/VERSION`, `tmp/FLAVOR`, or
+`tmp/COMPAT_VERSION`, because they track database migration compatibility.
 
 ## Runtime Directories
 
