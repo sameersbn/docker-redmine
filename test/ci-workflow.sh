@@ -6,7 +6,7 @@ WORKFLOW=${ROOT_DIR}/.github/workflows/build.yml
 
 grep -Fq 'IMAGE_REPO: yassan/redmine' "${WORKFLOW}"
 grep -Fq 'flavor: redmine' "${WORKFLOW}"
-grep -Fq 'version: 6.1.6' "${WORKFLOW}"
+grep -Fq 'version: 7.0.3' "${WORKFLOW}"
 grep -Fq 'flavor: redmica' "${WORKFLOW}"
 grep -Fq 'version: 4.1.8' "${WORKFLOW}"
 grep -Fq 'push: false' "${WORKFLOW}"

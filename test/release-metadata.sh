@@ -6,8 +6,8 @@ ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 redmine_build=$(make -s -C "${ROOT_DIR}" -n build FLAVOR=redmine)
 redmica_build=$(make -s -C "${ROOT_DIR}" -n build FLAVOR=redmica)
 
-grep -Fq -- '--build-arg REDMINE_VERSION=6.1.6' <<< "${redmine_build}"
-grep -Fq -- '--tag=yassan/redmine:redmine-6.1.6' <<< "${redmine_build}"
+grep -Fq -- '--build-arg REDMINE_VERSION=7.0.3' <<< "${redmine_build}"
+grep -Fq -- '--tag=yassan/redmine:redmine-7.0.3' <<< "${redmine_build}"
 grep -Fq -- '--build-arg REDMINE_VERSION=4.1.8' <<< "${redmica_build}"
 grep -Fq -- '--tag=yassan/redmine:redmica-4.1.8' <<< "${redmica_build}"
 

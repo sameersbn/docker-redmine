@@ -83,6 +83,18 @@ redmine_compat_version() {
   esac
 }
 
+# The compatibility number orders upgrades; it is not a schema-equivalence
+# certificate. RedMica 4.1 lacks Redmine 7's private_by_default tracker migration.
+validate_flavor_transition() {
+  case "${1}:${2}:${3}:${4}" in
+    redmine:7.*:redmica:4.1.*)
+      echo "ERROR: Cannot change from redmine ${2} to redmica ${4}." >&2
+      echo "Redmine 7 migrations are not available in RedMica 4.1; restore its own pre-upgrade backup instead." >&2
+      return 1
+      ;;
+  esac
+}
+
 redmine_compat_version_or_error() {
   local result_var=${1}
   local flavor=${2}
@@ -813,6 +825,9 @@ backup_restore_validate() {
   fi
   redmine_compat_version_or_error current_compatible_redmine_version "${REDMINE_FLAVOR}" "${REDMINE_VERSION}" "backup restore validation" || return 1
 
+  validate_flavor_transition "${backup_redmine_flavor}" "${backup_info_redmine_version}" \
+    "${REDMINE_FLAVOR}" "${REDMINE_VERSION}" || return 1
+
   ## version check
   if [[ $(vercmp "${current_compatible_redmine_version}" "${backup_compatible_redmine_version}") -lt 0 ]]; then
     echo
@@ -1179,6 +1194,9 @@ version_check() {
   fi
 
   ## version check, only compatible Redmine-version upgrades are allowed.
+  validate_flavor_transition "${CACHE_FLAVOR}" "${CACHE_VERSION}" \
+    "${REDMINE_FLAVOR}" "${REDMINE_VERSION}" || return 1
+
   if [[ -n "${CACHE_COMPAT_VERSION}" && $(vercmp "${CURRENT_COMPAT_VERSION}" "${CACHE_COMPAT_VERSION}") -lt 0 ]]; then
     echo
     echo "ERROR: "

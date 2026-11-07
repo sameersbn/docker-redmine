@@ -16,9 +16,20 @@ if ENV.fetch('FIXTURE_ACTION') == 'seed'
   tracker = Tracker.create!(name: 'PG18 Tracker', default_status: status)
   priority = IssuePriority.create!(name: 'PG18 Normal', is_default: true)
   project = Project.new(name: 'PG18 Project', identifier: 'pg18-test')
-  project.enabled_module_names = %w[issue_tracking]
+  project.enabled_module_names = %w[issue_tracking wiki]
   project.trackers = [tracker]
   project.save!
+  wiki = project.wiki || project.create_wiki!(start_page: 'Wiki')
+  page = WikiPage.new(wiki: wiki, title: 'Wiki')
+  page.content = WikiContent.new(text: 'PG18 日本語Wiki本文', author: user)
+  page.save!
+  reader = User.new(login: 'pg18reader', firstname: 'PG18', lastname: 'Reader',
+                    mail: 'pg18reader@example.invalid', language: 'ja')
+  reader.password = reader.password_confirmation = 'Pg18-Reader-Only!'
+  reader.must_change_passwd = false
+  reader.save!
+  role = Role.create!(name: 'PG18 Reader', permissions: %i[view_issues view_wiki_pages])
+  Member.create!(project: project, user: reader, roles: [role])
   issue = Issue.create!(project: project, tracker: tracker, status: status,
                         priority: priority, author: user, subject: 'PG18 日本語チケット')
   # Tree callbacks may update the row's lock_version during creation.
@@ -47,6 +58,10 @@ if ENV.fetch('FIXTURE_ACTION') == 'seed'
 end
 
 issue = Issue.find_by!(subject: 'PG18 日本語更新済み')
+raise 'wiki content missing' unless issue.project.wiki.pages.find_by!(title: 'Wiki').content.text == 'PG18 日本語Wiki本文'
+reader = User.find_by!(login: 'pg18reader')
+raise 'reader permissions changed' unless !reader.admin? && reader.allowed_to?(:view_issues, issue.project) &&
+                                        !reader.allowed_to?(:edit_issues, issue.project)
 raise 'journal missing' unless issue.journals.exists?(notes: 'PostgreSQL 18.4 update')
 raise 'search result missing' unless Issue.where('subject LIKE ?', '%日本語更新%').exists?(id: issue.id)
 attachment = issue.attachments.find_by!(filename: 'pg18.txt')
@@ -81,9 +96,10 @@ response = http.request(request)
 raise "login failed #{response.code}" unless response.code == '302'
 cookie = (response.get_fields('set-cookie') || []).map { |v| v.split(';', 2).first }.join('; ')
 raise 'session cookie missing' if cookie.empty?
-['/my/account', "/issues/#{issue.id}", '/search?q=PG18&issues=1'].each do |path|
+['/my/account', "/issues/#{issue.id}", '/search?q=PG18&issues=1', '/projects/pg18-test/wiki/Wiki'].each do |path|
   page = http.get(path, 'Cookie' => cookie)
   raise "page #{path}: #{page.code}" unless page.code == '200'
+  raise 'wiki rendering missing' if path.end_with?('/wiki/Wiki') && !page.body.b.include?('PG18 日本語Wiki本文'.b)
   if ENV['WITH_PLUGINS'] == '1'
     raise 'customization not rendered' unless page.body.include?('plan00007-customize')
     theme = Redmine::Themes.theme('alternate')
@@ -109,4 +125,4 @@ end
 download = http.get("/attachments/download/#{attachment.id}/pg18.txt", 'Cookie' => cookie)
 raise "download #{download.code}" unless download.code == '200'
 raise 'HTTP attachment mismatch' unless download.body.b == File.binread(attachment.diskfile)
-puts 'PASS: login, Japanese issue create/update/search, journal, and attachment delivery'
+puts 'PASS: login, Japanese issue/wiki, reader permissions, journal, and attachment delivery'

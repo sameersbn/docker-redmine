@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 export POSTGRES_SUPERUSER_PASSWORD=compose-test-superuser
-export IMAGE=test:postgresql REDMINE_VERSION=6.1.6 REDMINE_FLAVOR=redmine
+export IMAGE=test:postgresql REDMINE_VERSION=7.0.3 REDMINE_FLAVOR=redmine
 export RUBY_IMAGE=unused IMAGE_REVISION=4 TZ=Asia/Tokyo APP_PORT=18087
 export DATA_DIR=/tmp/test-app LOG_DIR=/tmp/test-logs POSTGRES_DATA_DIR=/tmp/test-pg18
 export DB_HOST=postgresql DB_PORT=5432 DB_USER=redmine DB_PASS=compose-test-app DB_NAME=redmine_test
