@@ -21,16 +21,17 @@ trap cleanup EXIT
 
 WITH_PLUGINS=0
 if [[ -n ${PLUGIN_ROOT:-} ]]; then
-  for source in redmine-checklists-light/redmine_checklists redmine_logs redmine_theme_changer redmine-view-customize; do
+  CHECKLISTS_SOURCE=redmine-checklists-light/redmine_checklists-4.1.1
+  for source in "${CHECKLISTS_SOURCE}" redmine_logs redmine_theme_changer redmine-view-customize; do
     test -f "${PLUGIN_ROOT}/${source}/init.rb"
   done
   # Copy local sources into this project's data volume; source checkouts remain
   # read-only and are never included in the application image or registry.
   # shellcheck disable=SC2016
   tar --exclude-vcs \
-    --transform 's,^redmine-checklists-light/redmine_checklists,redmine_checklists,' \
+    --transform "s,^${CHECKLISTS_SOURCE},redmine_checklists," \
     --transform 's,^redmine-view-customize,view_customize,' \
-    -C "${PLUGIN_ROOT}" -cf - redmine-checklists-light/redmine_checklists \
+    -C "${PLUGIN_ROOT}" -cf - "${CHECKLISTS_SOURCE}" \
       redmine_logs redmine_theme_changer redmine-view-customize \
     | "${compose[@]}" run --rm --no-deps -T --entrypoint bash redmine -c \
       'mkdir -p "$REDMINE_DATA_DIR/plugins"; tar -xf - -C "$REDMINE_DATA_DIR/plugins"'

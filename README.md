@@ -211,6 +211,12 @@ uses Rails 7.2.4. Both images are built and tested with Ruby 3.4.9 on Bookworm.
 The image now uses Nokogiri's native Linux gem rather than forcing system
 libxml2/libxslt at build time.
 
+The shared default remains Ruby 3.4 after the Ruby 4.0.9 evaluation: Redmine
+6.1.6 requires Ruby below 3.5 and its build rejects Ruby 4.0.9. RedMica's
+requirements allow Ruby 4.0, but adoption requires evidence for both flavors.
+See [the evaluation record](test/RUBY40.md) for pinned inputs, plugin versions,
+results, reproduction commands and the conditions for re-evaluation.
+
 Third-party plugins and themes are not covered unless they are explicitly
 included in a release test. Validate each production plugin against the target
 flavor and version before deployment.

@@ -1,6 +1,8 @@
 # Changelog
 
 **unreleased**
+- Evaluate Ruby 4.0.9 and retain the shared Ruby 3.4 default because Redmine 6.1.6 requires Ruby below 3.5; document flavor-specific evidence and re-evaluation criteria.
+- Pin the local integration fixture to the approved Checklists Light 4.1.1 source directory.
 - Align PostgreSQL Compose services with the infra deployment's `postgres:18.4-bookworm`, explicit PGDATA, SCRAM authentication, and separate application role.
 - Install PostgreSQL 18 clients, isolate new database data paths, and fail backup/restore reliably on dump, SQL, or gzip errors.
 - Build and smoke-test Redmine and RedMica independently in CI before publishing the tested images.
