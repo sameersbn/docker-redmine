@@ -4,6 +4,7 @@ require 'digest'
 require 'net/http'
 require 'uri'
 require 'cgi'
+plugin_enabled = ->(id) { ENV['WITH_PLUGINS'] == '1' && ENV['REMOVED_PLUGIN'] != id.to_s }
 
 User.current = User.find_by!(login: 'admin')
 if ENV.fetch('FIXTURE_ACTION') == 'seed'
@@ -70,14 +71,26 @@ raise 'attachment mismatch' unless File.binread(attachment.diskfile) == 'Postgre
 if ENV['WITH_PLUGINS'] == '1'
   expected = {redmine_checklists: '4.1.1', redmine_logs: '0.4.0',
               redmine_theme_changer: '0.7.1', view_customize: '3.6.0'}
+  if ENV['REMOVED_PLUGIN'] && !ENV['REMOVED_PLUGIN'].empty?
+    removed = ENV.fetch('REMOVED_PLUGIN').to_sym
+    raise 'removed plugin still registered' if Redmine::Plugin.all.any? { |plugin| plugin.id == removed }
+    expected.delete(removed)
+  end
   expected.each do |id, version|
     raise "plugin #{id} version mismatch" unless Redmine::Plugin.find(id).version == version
   end
-  puts "Plugin versions: #{expected}; redmineup=#{Gem.loaded_specs.fetch('redmineup').version}"
-  raise 'checklist missing' unless issue.checklists.find_by!(subject: 'PG18 checklist').is_done?
-  raise 'theme preference missing' unless User.find_by!(login: 'pg18test').pref.theme == 'alternate'
-  raise 'customization missing' unless ViewCustomize.exists?(code: '<meta name="plan00007-customize" content="restored">')
-  raise 'plugin setting missing' unless Setting.plugin_redmine_checklists['save_log']
+  puts "Plugin versions: #{expected}"
+  if plugin_enabled.call(:redmine_checklists)
+    puts "redmineup=#{Gem.loaded_specs.fetch('redmineup').version}"
+    raise 'checklist missing' unless issue.checklists.find_by!(subject: 'PG18 checklist').is_done?
+    raise 'plugin setting missing' unless Setting.plugin_redmine_checklists['save_log']
+  end
+  if plugin_enabled.call(:redmine_theme_changer)
+    raise 'theme preference missing' unless User.find_by!(login: 'pg18test').pref.theme == 'alternate'
+  end
+  if plugin_enabled.call(:view_customize)
+    raise 'customization missing' unless ViewCustomize.exists?(code: '<meta name="plan00007-customize" content="restored">')
+  end
 end
 
 # Exercise authentication, ticket/search pages, and attachment delivery over the
@@ -101,11 +114,17 @@ raise 'session cookie missing' if cookie.empty?
   raise "page #{path}: #{page.code}" unless page.code == '200'
   raise 'wiki rendering missing' if path.end_with?('/wiki/Wiki') && !page.body.b.include?('PG18 日本語Wiki本文'.b)
   if ENV['WITH_PLUGINS'] == '1'
-    raise 'customization not rendered' unless page.body.include?('plan00007-customize')
-    theme = Redmine::Themes.theme('alternate')
-    raise 'theme not rendered' unless theme && page.body.include?("theme-#{theme.name.tr(' ', '_')}")
+    if plugin_enabled.call(:view_customize)
+      raise 'customization not rendered' unless page.body.include?('plan00007-customize')
+    end
+    if plugin_enabled.call(:redmine_theme_changer)
+      theme = Redmine::Themes.theme('alternate')
+      raise 'theme not rendered' unless theme && page.body.include?("theme-#{theme.name.tr(' ', '_')}")
+    end
     if path == "/issues/#{issue.id}"
-      raise 'checklist not rendered' unless page.body.include?('PG18 checklist')
+      if plugin_enabled.call(:redmine_checklists)
+        raise 'checklist not rendered' unless page.body.include?('PG18 checklist')
+      end
       assets = page.body.scan(/href="([^"]*\/assets\/[^"?]+\.css)"/).flatten
       plugin_assets = assets.grep(/view_customize|checklists/)
       raise 'plugin asset URL missing' if plugin_assets.empty?
@@ -117,10 +136,10 @@ raise 'session cookie missing' if cookie.empty?
     end
   end
 end
-if ENV['WITH_PLUGINS'] == '1'
+if plugin_enabled.call(:redmine_logs)
   logs = http.get('/logs/index', 'Cookie' => cookie)
   raise "logs plugin page #{logs.code}" unless logs.code == '200'
-  puts 'PASS: 4 plugin versions, migrations/data, checklist, theme, customization, and log page'
+  puts 'PASS: available plugin versions, migrations/data, checklist, theme, customization, and log page'
 end
 download = http.get("/attachments/download/#{attachment.id}/pg18.txt", 'Cookie' => cookie)
 raise "download #{download.code}" unless download.code == '200'

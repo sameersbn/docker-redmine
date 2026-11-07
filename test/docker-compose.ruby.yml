@@ -1,0 +1,30 @@
+# Used after docker-compose.yml and docker-compose.postgresql.yml.
+services:
+  redmine:
+    cpus: 2
+    mem_limit: 2g
+    environment:
+      SMTP_ENABLED: "true"
+      SMTP_HOST: smtp
+      SMTP_PORT: "2525"
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      SMTP_AUTHENTICATION: ""
+      SMTP_STARTTLS: "false"
+      REDMINE_SECRET_TOKEN: ruby-comparison-only-secret
+    volumes: !override
+      - appdata:/home/redmine/data
+      - applogs:/var/log/redmine
+      - smtpdata:/smtp-messages:ro
+  postgresql:
+    cpus: 1
+    mem_limit: 1g
+  smtp:
+    image: ${SMTP_IMAGE:?baseline image required}
+    entrypoint: [ruby, /test/smtp-sink.rb]
+    volumes:
+      - ./test/smtp-sink.rb:/test/smtp-sink.rb:ro
+      - ./test/http-benchmark.rb:/test/http-benchmark.rb:ro
+      - smtpdata:/messages
+volumes:
+  smtpdata:

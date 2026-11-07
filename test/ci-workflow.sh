@@ -13,6 +13,7 @@ grep -Fq 'push: false' "${WORKFLOW}"
 grep -Fq "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')" "${WORKFLOW}"
 grep -Fq 'needs: static-tests' "${WORKFLOW}"
 grep -Fq 'make ci-smoke' "${WORKFLOW}"
+grep -Fq 'CI_RUBY_VERSION:' "${WORKFLOW}"
 grep -Fq 'steps.build.outputs.digest' "${WORKFLOW}"
 
 if grep -Fq 'sameersbn/redmine' "${WORKFLOW}"; then

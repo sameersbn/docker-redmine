@@ -1,7 +1,9 @@
 # Redmine 7.0.3 migration and recovery (2026-11-08)
 
-Redmine's default is now 7.0.3. RedMica remains 4.1.8, and the shared base
-remains digest-pinned Ruby 3.4.9 on Bookworm. PostgreSQL remains 18.4.
+At this application-migration checkpoint, Redmine's default became 7.0.3,
+RedMica remained 4.1.8, and the shared base was digest-pinned Ruby 3.4.9 on
+Bookworm. PostgreSQL remained 18.4. For the subsequent Ruby default change,
+see [the Ruby 4 evaluation](RUBY40-REDMINE70.md).
 The application migration is verified independently of the subsequent Ruby 4
 evaluation. All executions below used Linux amd64 and dummy data.
 
@@ -76,8 +78,8 @@ export PLUGIN_ROOT=/absolute/path/to/redmine-osaka-plugin
 ./test/postgresql-integration.sh docker-redmine-test:plan00010-redmine redmine 7.0.3
 ./test/postgresql-integration.sh docker-redmine-test:plan00010-redmica redmica 4.1.8
 ./test/http-assets.sh docker-redmine-test:plan00010-redmine
-./test/ci-smoke.sh docker-redmine-test:plan00010-redmine redmine 7.0.3
-./test/ci-smoke.sh docker-redmine-test:plan00010-redmica redmica 4.1.8
+./test/ci-smoke.sh docker-redmine-test:plan00010-redmine redmine 7.0.3 3.4.9
+./test/ci-smoke.sh docker-redmine-test:plan00010-redmica redmica 4.1.8 3.4.9
 ```
 
 These tests create unique containers/networks/volumes, expose no host ports,

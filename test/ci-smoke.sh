@@ -4,6 +4,7 @@ set -euo pipefail
 IMAGE=${1:?image is required}
 EXPECTED_FLAVOR=${2:?flavor is required}
 EXPECTED_VERSION=${3:?version is required}
+EXPECTED_RUBY=${4:?expected Ruby version is required}
 RUN_KEY=${GITHUB_RUN_ID:-local}-$$
 CONTAINER="redmine-ci-${EXPECTED_FLAVOR}-${RUN_KEY}"
 VOLUME="redmine-ci-${EXPECTED_FLAVOR}-${RUN_KEY}"
@@ -38,7 +39,7 @@ fi
 
 test "$(docker exec "${CONTAINER}" printenv REDMINE_FLAVOR)" = "${EXPECTED_FLAVOR}"
 test "$(docker exec "${CONTAINER}" printenv REDMINE_VERSION)" = "${EXPECTED_VERSION}"
-docker exec "${CONTAINER}" ruby --version | grep -Fq 'ruby 3.4.9'
+test "$(docker exec "${CONTAINER}" ruby -e 'print RUBY_VERSION')" = "${EXPECTED_RUBY}"
 docker exec "${CONTAINER}" test -f /home/redmine/data/tmp/assets/.manifest.json
 
 asset=$(docker exec "${CONTAINER}" bash -lc \

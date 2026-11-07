@@ -2,8 +2,9 @@ IMAGE_REPO ?= yassan/redmine
 FLAVOR ?= redmine
 REDMINE_VERSION ?= 7.0.3
 REDMICA_VERSION ?= 4.1.8
-RUBY_IMAGE ?= ruby:3.4.9-slim-bookworm@sha256:2d9297477b67f010204dbd70998e682798d6e3863c562e22aab28f4bf58f23ae
+RUBY_IMAGE ?= ruby:4.0.9-slim-bookworm@sha256:7b4fd26ff09739374536c8061253a9bd4a8e0055dc71f91c68f61548af223087
 IMAGE_REVISION ?= 4
+CI_RUBY_VERSION ?= 4.0.9
 
 TZ ?= Asia/Tokyo
 
@@ -96,7 +97,7 @@ build:
 
 ci-smoke:
 	@test -n "$(CI_IMAGE)" || { echo "CI_IMAGE is required" >&2; exit 1; }
-	@./test/ci-smoke.sh "$(CI_IMAGE)" "$(FLAVOR)" "$(VERSION)"
+	@./test/ci-smoke.sh "$(CI_IMAGE)" "$(FLAVOR)" "$(VERSION)" "$(CI_RUBY_VERSION)"
 
 push:
 	@docker push $(IMAGE)

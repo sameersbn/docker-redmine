@@ -159,7 +159,8 @@ Important parameters:
 - `VERSION`: application version to build; defaults to the selected flavor's version
 - `REDMINE_VERSION`: default Redmine version, currently `7.0.3`
 - `REDMICA_VERSION`: default RedMica version, currently `4.1.8`
-- `RUBY_IMAGE`: Ruby base image, currently `ruby:3.4.9-slim-bookworm` pinned to the tested manifest digest in the Makefile
+- `RUBY_IMAGE`: Ruby base image, currently `ruby:4.0.9-slim-bookworm` pinned to the tested manifest digest in the Makefile
+- `CI_RUBY_VERSION`: exact Ruby version expected by `make ci-smoke`, currently `4.0.9`; override it when testing a custom Ruby base
 - `IMAGE_REVISION`: persisted cache compatibility revision, currently `4`
 - `APP_PORT`: published HTTP port
 - `TZ`: container timezone, default `Asia/Tokyo`
@@ -207,17 +208,18 @@ persisted Gem bundle and runs database migrations; do not point the old image at
 the migrated database afterward.
 
 Redmine 7.0.3 and RedMica 4.1.8 use Rails 8.1.4. Both images are built and
-tested with Ruby 3.4.9 on Bookworm. Their Gem dependency versions differ;
+tested with Ruby 4.0.9 on Bookworm. Their Gem dependency versions differ;
 validate plugins separately for each flavor.
 The image now uses Nokogiri's native Linux gem rather than forcing system
 libxml2/libxslt at build time.
 
-Both current application releases permit Ruby 4.0. The shared default stays
-at Ruby 3.4.9 while the application upgrade is verified independently of Ruby.
-The [previous Ruby evaluation](test/RUBY40.md) tested Redmine 6.1.6, whose
-Ruby constraint differs from 7.0.3. A new Ruby evaluation must cover both
-current flavors, plugin compatibility, persisted-bundle switching/recovery
-and wiki rendering performance before adopting Ruby 4.0.
+The shared default is now Ruby 4.0.9. The
+[current Ruby evaluation](test/RUBY40-REDMINE70.md) covers both flavors with
+four approved plugins, Ruby 3.4→4.0→3.4→4.0 switching, native-gem/cache
+refresh, Japanese notifications, backup/restore and controlled performance.
+The [previous evaluation](test/RUBY40.md) used Redmine 6.1.6, whose Ruby
+constraint differs from 7.0.3. Building 6.1.x for recovery requires an explicit
+Ruby 3.4 `RUBY_IMAGE`; retain the verified old image and pre-upgrade backup.
 
 For Redmine 6.1.6 → 7.0.3, follow the
 [migration and recovery rehearsal](test/REDMINE70.md). The upgrade includes

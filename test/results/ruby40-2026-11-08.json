@@ -1,0 +1,282 @@
+{
+  "date": "2026-11-08",
+  "platform": "linux/amd64",
+  "baseline_ruby": "3.4.9",
+  "candidate_ruby": "4.0.9",
+  "http_client_ruby": "3.4.9",
+  "max_ratio": 1.2,
+  "application_limits": {
+    "cpus": 2,
+    "memory_bytes": 2147483648,
+    "puma_workers": 2
+  },
+  "postgres_limits": {
+    "cpus": 1,
+    "memory_bytes": 1073741824
+  },
+  "method": {
+    "process_cold_repetitions": 3,
+    "http_samples_per_route": 100,
+    "http_warmup_per_route": 10,
+    "wiki_render_samples": 50,
+    "wiki_warmup": 5,
+    "formatted_wiki_cache": false
+  },
+  "flavors": {
+    "redmine": {
+      "application_version": "7.0.3",
+      "baseline_image_id": "sha256:2722593e40bc8decf03600a131fdab96d2f32b6a876bc2b72a81d67c161c312a",
+      "candidate_image_id": "sha256:20ba8e790d3b633f1824eef76b6353f53f3ac7b71a0232a4f3d741bb84fe1700",
+      "baseline_data_sha256": "a0878e3cb6cdea809b88d721ab949b39a55ed8a27223f9aa85c53b9f60037246",
+      "raw": {
+        "ruby34": [
+          {
+            "common_mark_median_ms": 41.13534699718002,
+            "textile_median_ms": 13.907594999182038,
+            "puma_rss_kib": 760536,
+            "ruby": "3.4.9",
+            "startup_seconds": 7.390547424991382,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 86.67684601095971,
+            "login_p95_ms": 4.405683997902088,
+            "wiki_p95_ms": 41.90768000262324
+          },
+          {
+            "common_mark_median_ms": 44.42489999928512,
+            "textile_median_ms": 15.292928001144901,
+            "puma_rss_kib": 695740,
+            "ruby": "3.4.9",
+            "startup_seconds": 7.967780702005257,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 87.07039599539712,
+            "login_p95_ms": 3.468440001597628,
+            "wiki_p95_ms": 34.70422499231063
+          },
+          {
+            "common_mark_median_ms": 46.367998991627246,
+            "textile_median_ms": 13.035605996265076,
+            "puma_rss_kib": 745852,
+            "ruby": "3.4.9",
+            "startup_seconds": 7.8968490839906735,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 72.90294699487276,
+            "login_p95_ms": 4.014042991911992,
+            "wiki_p95_ms": 38.55881199706346
+          }
+        ],
+        "ruby40": [
+          {
+            "common_mark_median_ms": 36.19202600384597,
+            "textile_median_ms": 11.50480798969511,
+            "puma_rss_kib": 696624,
+            "ruby": "4.0.9",
+            "startup_seconds": 7.455977531004464,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 73.26657899830025,
+            "login_p95_ms": 3.9102179871406406,
+            "wiki_p95_ms": 31.53532900614664
+          },
+          {
+            "common_mark_median_ms": 38.51878900604788,
+            "textile_median_ms": 12.02694200037513,
+            "puma_rss_kib": 745976,
+            "ruby": "4.0.9",
+            "startup_seconds": 7.988888748004683,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 69.762751008966,
+            "login_p95_ms": 3.3884320000652224,
+            "wiki_p95_ms": 33.18880499864463
+          },
+          {
+            "common_mark_median_ms": 35.037909998209216,
+            "textile_median_ms": 12.135924000176601,
+            "puma_rss_kib": 712388,
+            "ruby": "4.0.9",
+            "startup_seconds": 7.6758937560080085,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 71.89520201063715,
+            "login_p95_ms": 3.590227002860047,
+            "wiki_p95_ms": 31.065467002918012
+          }
+        ]
+      },
+      "summary": {
+        "medians": {
+          "ruby34": {
+            "common_mark_median_ms": 44.42489999928512,
+            "textile_median_ms": 13.907594999182038,
+            "puma_rss_kib": 745852,
+            "startup_seconds": 7.8968490839906735,
+            "issue_p95_ms": 86.67684601095971,
+            "login_p95_ms": 4.014042991911992,
+            "wiki_p95_ms": 38.55881199706346
+          },
+          "ruby40": {
+            "common_mark_median_ms": 36.19202600384597,
+            "textile_median_ms": 12.02694200037513,
+            "puma_rss_kib": 712388,
+            "startup_seconds": 7.6758937560080085,
+            "issue_p95_ms": 71.89520201063715,
+            "login_p95_ms": 3.590227002860047,
+            "wiki_p95_ms": 31.53532900614664
+          }
+        },
+        "ratios": {
+          "common_mark_median_ms": 0.8146788401195808,
+          "textile_median_ms": 0.8647751103682904,
+          "puma_rss_kib": 0.95513318996262,
+          "startup_seconds": 0.9720198112395729,
+          "issue_p95_ms": 0.8294625995222125,
+          "login_p95_ms": 0.894416679167138,
+          "wiki_p95_ms": 0.8178501196703958
+        },
+        "passed": true
+      }
+    },
+    "redmica": {
+      "application_version": "4.1.8",
+      "baseline_image_id": "sha256:f85e4da655cd34271ca4d5a8434f06bd72ca46c6fbfd9406ffa0b26a3e296497",
+      "candidate_image_id": "sha256:8d36c34f24a35175b542e49998c3291b05cd52ca2a745f885619c61036e584f1",
+      "baseline_data_sha256": "5d5144c61222429ba519f8f0c638dc3bf117ec6297b376eabd5c40a966f4de28",
+      "raw": {
+        "ruby34": [
+          {
+            "common_mark_median_ms": 53.74479098827578,
+            "textile_median_ms": 13.836534999427386,
+            "puma_rss_kib": 775492,
+            "ruby": "3.4.9",
+            "startup_seconds": 7.652481162003824,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 77.86059299542103,
+            "login_p95_ms": 3.7294860085239634,
+            "wiki_p95_ms": 45.71436598780565
+          },
+          {
+            "common_mark_median_ms": 41.67384799802676,
+            "textile_median_ms": 15.841045998968184,
+            "puma_rss_kib": 779624,
+            "ruby": "3.4.9",
+            "startup_seconds": 8.500898401995073,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 72.56802200572565,
+            "login_p95_ms": 3.331102998345159,
+            "wiki_p95_ms": 32.86467099678703
+          },
+          {
+            "common_mark_median_ms": 41.88230300496798,
+            "textile_median_ms": 16.922576003707945,
+            "puma_rss_kib": 775012,
+            "ruby": "3.4.9",
+            "startup_seconds": 7.495828628991148,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 69.23376700433437,
+            "login_p95_ms": 3.9275059971259907,
+            "wiki_p95_ms": 38.071632996434346
+          }
+        ],
+        "ruby40": [
+          {
+            "common_mark_median_ms": 37.33527800068259,
+            "textile_median_ms": 12.09362999361474,
+            "puma_rss_kib": 750772,
+            "ruby": "4.0.9",
+            "startup_seconds": 7.74952353000117,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 67.39835999906063,
+            "login_p95_ms": 4.8639779997756705,
+            "wiki_p95_ms": 29.438778990879655
+          },
+          {
+            "common_mark_median_ms": 38.46957899804693,
+            "textile_median_ms": 12.75310899654869,
+            "puma_rss_kib": 706664,
+            "ruby": "4.0.9",
+            "startup_seconds": 8.963548997999169,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 68.82372699328698,
+            "login_p95_ms": 3.65768899791874,
+            "wiki_p95_ms": 31.111125004827045
+          },
+          {
+            "common_mark_median_ms": 37.30796399759129,
+            "textile_median_ms": 12.145828994107433,
+            "puma_rss_kib": 751472,
+            "ruby": "4.0.9",
+            "startup_seconds": 7.85136541799875,
+            "http_client_ruby": "3.4.9",
+            "issue_p95_ms": 68.56827498995699,
+            "login_p95_ms": 3.974735998781398,
+            "wiki_p95_ms": 32.13374600454699
+          }
+        ]
+      },
+      "summary": {
+        "medians": {
+          "ruby34": {
+            "common_mark_median_ms": 41.88230300496798,
+            "textile_median_ms": 15.841045998968184,
+            "puma_rss_kib": 775492,
+            "startup_seconds": 7.652481162003824,
+            "issue_p95_ms": 72.56802200572565,
+            "login_p95_ms": 3.7294860085239634,
+            "wiki_p95_ms": 38.071632996434346
+          },
+          "ruby40": {
+            "common_mark_median_ms": 37.33527800068259,
+            "textile_median_ms": 12.145828994107433,
+            "puma_rss_kib": 750772,
+            "startup_seconds": 7.85136541799875,
+            "issue_p95_ms": 68.56827498995699,
+            "login_p95_ms": 3.974735998781398,
+            "wiki_p95_ms": 31.111125004827045
+          }
+        },
+        "ratios": {
+          "common_mark_median_ms": 0.8914332623078051,
+          "textile_median_ms": 0.7667315021305132,
+          "puma_rss_kib": 0.9681234622665353,
+          "startup_seconds": 1.0259895126540695,
+          "issue_p95_ms": 0.9448827885173295,
+          "login_p95_ms": 1.0657597292755359,
+          "wiki_p95_ms": 0.8171733796588343
+        },
+        "passed": true
+      }
+    }
+  },
+  "superseded_redmine_initial": {
+    "reason": "HTTP client varied with application Ruby; replaced with fixed external client",
+    "summary": {
+      "medians": {
+        "ruby34": {
+          "issue_p95_ms": 71.59526301256847,
+          "login_p95_ms": 3.6837759980699047,
+          "wiki_p95_ms": 33.66605100745801,
+          "common_mark_median_ms": 45.36996800743509,
+          "textile_median_ms": 13.110960004269145,
+          "puma_rss_kib": 743408,
+          "startup_seconds": 7.5938739529956365
+        },
+        "ruby40": {
+          "issue_p95_ms": 71.75760100653861,
+          "login_p95_ms": 4.132143993047066,
+          "wiki_p95_ms": 40.12678499566391,
+          "common_mark_median_ms": 37.07959200255573,
+          "textile_median_ms": 13.011318005737849,
+          "puma_rss_kib": 742772,
+          "startup_seconds": 7.978077970008599
+        }
+      },
+      "ratios": {
+        "issue_p95_ms": 1.0022674404302647,
+        "login_p95_ms": 1.1217142397398976,
+        "wiki_p95_ms": 1.1919064991250283,
+        "common_mark_median_ms": 0.8172717246897604,
+        "textile_median_ms": 0.9924000989630926,
+        "puma_rss_kib": 0.9991444805544196,
+        "startup_seconds": 1.050593941826148
+      },
+      "passed": true
+    }
+  }
+}

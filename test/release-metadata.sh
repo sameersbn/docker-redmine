@@ -11,10 +11,16 @@ grep -Fq -- '--tag=yassan/redmine:redmine-7.0.3' <<< "${redmine_build}"
 grep -Fq -- '--build-arg REDMINE_VERSION=4.1.8' <<< "${redmica_build}"
 grep -Fq -- '--tag=yassan/redmine:redmica-4.1.8' <<< "${redmica_build}"
 
+expected_ruby_image='ruby:4.0.9-slim-bookworm@sha256:7b4fd26ff09739374536c8061253a9bd4a8e0055dc71f91c68f61548af223087'
 for output in "${redmine_build}" "${redmica_build}"; do
-  grep -Fq -- 'ruby:3.4.9-slim-bookworm@sha256:2d9297477b67f010204dbd70998e682798d6e3863c562e22aab28f4bf58f23ae' <<< "${output}"
+  grep -Fq -- "${expected_ruby_image}" <<< "${output}"
   grep -Fq -- '--build-arg IMAGE_REVISION=4' <<< "${output}"
 done
+for file in Dockerfile .github/workflows/build.yml; do
+  grep -Fq "${expected_ruby_image}" "${ROOT_DIR}/${file}"
+done
+grep -Fq 'CI_RUBY_VERSION ?= 4.0.9' "${ROOT_DIR}/Makefile"
+grep -Fq "CI_RUBY_VERSION: '4.0.9'" "${ROOT_DIR}/.github/workflows/build.yml"
 
 grep -Fq '4.1.*) echo "7.0.3"' "${ROOT_DIR}/assets/runtime/functions"
 if grep -Eq 'build\.nokogiri|freetds-dev|libxslt1-dev|libxml2-dev' \

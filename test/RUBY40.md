@@ -1,5 +1,9 @@
 # Ruby 4.0 evaluation (2026-11-08)
 
+This historical decision used Redmine 6.1.6. See the
+[Redmine 7.0 / RedMica 4.1 evaluation](RUBY40-REDMINE70.md) for the later
+shared Ruby 4 adoption.
+
 Decision: retain the shared Ruby 3.4.9 default. Redmine 6.1.6 declares
 `ruby '>= 3.2.0', '< 3.5.0'`; overriding its Gemfile would change the supported
 application rather than validate this image. RedMica 4.1.8 instead permits
