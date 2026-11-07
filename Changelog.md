@@ -1,6 +1,8 @@
 # Changelog
 
 **unreleased**
+- Align PostgreSQL Compose services with the infra deployment's `postgres:18.4-bookworm`, explicit PGDATA, SCRAM authentication, and separate application role.
+- Install PostgreSQL 18 clients, isolate new database data paths, and fail backup/restore reliably on dump, SQL, or gzip errors.
 - Build and smoke-test Redmine and RedMica independently in CI before publishing the tested images.
 - Restrict registry login and pushes to `v*.*.*` release tags, with flavor-qualified version and latest tags.
 - Persist the full Propshaft asset tree, migrate away from the legacy plugin-only cache, and invalidate assets with build identity changes.

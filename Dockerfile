@@ -5,7 +5,7 @@ LABEL maintainer="yassan0627@gmail.com"
 
 ARG REDMINE_VERSION=6.1.6
 ARG REDMINE_FLAVOR=redmine
-ARG IMAGE_REVISION=3
+ARG IMAGE_REVISION=4
 
 ENV REDMINE_VERSION=${REDMINE_VERSION} \
     REDMINE_FLAVOR=${REDMINE_FLAVOR} \
@@ -26,7 +26,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
  apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
-      supervisor logrotate nginx mariadb-client postgresql-client ca-certificates sudo tzdata \
+      supervisor logrotate nginx mariadb-client ca-certificates sudo tzdata \
       imagemagick subversion git cvs bzr mercurial darcs rsync locales openssh-client \
       gcc g++ make patch pkg-config gettext-base libc6-dev zlib1g-dev \
       default-libmysqlclient-dev libmariadb-dev libpq5 libyaml-0-2 libcurl4 libssl3 uuid-dev xz-utils \
@@ -34,6 +34,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
  && update-locale LANG=C.UTF-8 LC_MESSAGES=POSIX
 
 COPY assets/build/ ${REDMINE_BUILD_ASSETS_DIR}/
+
+# Bookworm's default pg_dump cannot dump a PostgreSQL 18 server.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    bash ${REDMINE_BUILD_ASSETS_DIR}/install-postgresql-client.sh
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \

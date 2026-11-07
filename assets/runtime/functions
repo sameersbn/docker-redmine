@@ -708,10 +708,14 @@ backup_dump_database() {
   case ${database_production_adapter} in
     postgresql)
       echo "Dumping PostgreSQL database ${database_production_database}..."
-      PGPASSWORD="${database_production_password}" pg_dump --clean \
+      if ! PGPASSWORD="${database_production_password}" pg_dump --clean --if-exists \
         --host "${database_production_host}" --port "${database_production_port}" \
         --username "${database_production_username}" \
-        "${database_production_database}" > "${config_default_backup_storage_path}/database.sql"
+        "${database_production_database}" > "${config_default_backup_storage_path}/database.sql.tmp"; then
+        rm -f "${config_default_backup_storage_path}/database.sql.tmp"
+        return 1
+      fi
+      mv "${config_default_backup_storage_path}/database.sql.tmp" "${config_default_backup_storage_path}/database.sql"
       ;;
     mysql2)
       echo "Dumping MySQL database ${database_production_database}..."
@@ -853,11 +857,16 @@ backup_restore_database() {
   case "${database_production_adapter}" in
     postgresql)
       echo "Restoring PostgreSQL database..."
-      gzip -dc "${config_default_backup_storage_path}/database.sql.gz" | \
-        PGPASSWORD="${database_production_password}" psql \
+      if ! (set -o pipefail
+        gzip -dc "${config_default_backup_storage_path}/database.sql.gz" | \
+        PGPASSWORD="${database_production_password}" psql --no-psqlrc --set ON_ERROR_STOP=1 \
           --host "${database_production_host}" --port "${database_production_port}" \
           --username "${database_production_username}" \
           "${database_production_database}"
+      ); then
+        echo "ERROR: PostgreSQL restore failed; retaining database.sql.gz" >&2
+        return 1
+      fi
       ;;
     mysql2)
       echo "Restoring MySQL database..."

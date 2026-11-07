@@ -13,7 +13,7 @@ grep -Fq -- '--tag=yassan/redmine:redmica-4.1.8' <<< "${redmica_build}"
 
 for output in "${redmine_build}" "${redmica_build}"; do
   grep -Fq -- 'ruby:3.4.9-slim-bookworm@sha256:2d9297477b67f010204dbd70998e682798d6e3863c562e22aab28f4bf58f23ae' <<< "${output}"
-  grep -Fq -- '--build-arg IMAGE_REVISION=3' <<< "${output}"
+  grep -Fq -- '--build-arg IMAGE_REVISION=4' <<< "${output}"
 done
 
 grep -Fq '4.1.*) echo "7.0.3"' "${ROOT_DIR}/assets/runtime/functions"

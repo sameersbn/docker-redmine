@@ -61,6 +61,9 @@ The main operational entrypoints in this repository are:
 - `make`
 - `sudo` access to create bind mount directories under `/srv/docker/redmine`
 
+Set `POSTGRES_SUPERUSER_PASSWORD` in your environment before starting either
+flavor. Use a password distinct from the application user's `DB_PASS`.
+
 ### Start Redmine
 
 ```bash
@@ -157,7 +160,7 @@ Important parameters:
 - `REDMINE_VERSION`: default Redmine version, currently `6.1.6`
 - `REDMICA_VERSION`: default RedMica version, currently `4.1.8`
 - `RUBY_IMAGE`: Ruby base image, currently `ruby:3.4.9-slim-bookworm` pinned to the tested manifest digest in the Makefile
-- `IMAGE_REVISION`: persisted cache compatibility revision, currently `3`
+- `IMAGE_REVISION`: persisted cache compatibility revision, currently `4`
 - `APP_PORT`: published HTTP port
 - `TZ`: container timezone, default `Asia/Tokyo`
 - `DB_HOST`
@@ -165,6 +168,7 @@ Important parameters:
 - `DB_USER`
 - `DB_PASS`
 - `DB_NAME`
+- `POSTGRES_SUPERUSER_PASSWORD`: required for the bundled PostgreSQL service; keep it distinct from `DB_PASS`
 - `IMAGE_REPO`: image repository name, default `yassan/redmine`
 
 Example:
@@ -259,7 +263,7 @@ For each flavor, the following directories are used:
 
 - application data: `/srv/docker/redmine/<flavor>`
 - application logs: `/srv/docker/redmine/<flavor>-logs`
-- PostgreSQL data: `/srv/docker/redmine/<flavor>-postgresql`
+- PostgreSQL 18 data: `/srv/docker/redmine/<flavor>-postgresql-18`
 
 Examples:
 
@@ -267,6 +271,65 @@ Examples:
 - Redmica data: `/srv/docker/redmine/redmica`
 
 These directories are created by `make up` via the `prepare-dirs` target.
+
+## PostgreSQL 18.4
+
+The default, SSL, and Memcached Compose examples use `postgres:18.4-bookworm`,
+matching `redmine-osaka-infra/group_vars/redmine_hosts.yml`. Export
+`POSTGRES_SUPERUSER_PASSWORD` before running `make up` or `make config`.
+The official image uses that password for the `postgres` administrator;
+Redmine uses `DB_USER`, `DB_PASS`, and `DB_NAME` instead.
+
+On an empty volume, `assets/postgresql/01-create-redmine-db.sh` creates the
+application database and its owner with login permission but without
+superuser, role creation, or database creation privileges. `DB_CREATE=false`
+lets Rails migrate the database already provisioned by PostgreSQL. Changing
+initialization variables on an existing volume does not change its passwords,
+users, or databases; apply such changes explicitly using your DB administration
+procedure. Health checks use TCP so the temporary initialization server is not
+mistaken for a ready application database. PostgreSQL is not published on a
+host port by the primary Compose file.
+
+Like infra, the container mounts its data at `/var/lib/postgresql/data` and
+explicitly sets `PGDATA=/var/lib/postgresql/data/pgdata`. Keep these settings
+together; the explicit value is intentional for this PostgreSQL 18 setup.
+Both local and host authentication are initialized with SCRAM-SHA-256.
+Unlike infra's application role, the local role has no `CREATEDB` privilege;
+the init script creates the database in advance. Local examples do not create
+infra's monitoring role or require its external backend network.
+
+The application image installs `postgresql-client-18` from the official signed
+[PGDG Debian repository](https://www.postgresql.org/download/linux/debian/).
+`psql`, `pg_dump`, `pg_restore`, and `pg_isready` select major 18 through
+`/usr/local/bin`, including from cron. Client minor versions follow the PGDG
+packages available at build time; record `--version` output when releasing.
+Image revision 4 refreshes persisted gems after the client/libpq change.
+
+The previous sameersbn 14 data paths are not reused: the primary path now ends
+in `-postgresql-18`, and the standalone SSL/Memcached examples use
+`postgresql-18-ssl` and `postgresql-18-memcached`. Do not point these mounts at
+old 14 data or copy physical files between major versions. An existing local
+14 deployment needs a separately planned logical dump/restore into a new
+volume. The actual infra database is already 18.4; this change does not migrate
+that database.
+
+To run the isolated PostgreSQL integration test after building an app image,
+first make `postgres:18.4-bookworm` available locally with `docker pull`:
+
+```bash
+./test/postgresql-integration.sh IMAGE redmine 6.1.6
+./test/postgresql-integration.sh IMAGE redmica 4.1.8
+```
+
+Each run uses project-scoped volumes and removes only that test project's
+resources on exit. It checks server/client versions, initialization, role
+privileges, restart/recreation, and the runtime's dump/restore into a separate
+empty PostgreSQL 18.4 database. To include the workspace's approved Checklists
+4.1.1, Logs 0.4.0, Theme Changer 0.7.1, and View Customize 3.6.0 sources, set
+`PLUGIN_ROOT=/absolute/path/to/redmine-osaka-plugin` when running the script.
+The plugin sources are copied to a test volume and their data and representative
+features are checked before and after DB restoration. Additional update/removal
+compatibility checks remain in workspace plan 00009.
 
 ## Image Behavior
 
@@ -416,6 +479,17 @@ docker compose exec redmine /sbin/entrypoint.sh app:backup:restore
 ```
 
 Backups include database content plus files, dotfiles, plugins, and themes from the data volume. By default they are stored under the configured backup path in the data directory.
+
+For PostgreSQL 18, the application image must provide the major-18 clients.
+Use a matching application DB owner on the restore target, create an empty
+database using the init script, and restore while the destination app is
+stopped. Run the restore command in a one-off app container attached to the
+destination DB and data volume. The SQL dump uses `--clean --if-exists`, and
+restore stops at the first SQL error. A failed dump is not compressed as a
+successful backup, and a failed restore retains `database.sql.gz` for diagnosis.
+Check the command exit status and verify data before starting the destination
+app. Restores are destructive to the target database, so use a separate test
+environment when rehearsing.
 
 If you use scheduled backups, configure:
 

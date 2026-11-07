@@ -16,7 +16,7 @@ permissions:
 env:
   IMAGE_REPO: yassan/redmine
   RUBY_IMAGE: ruby:3.4.9-slim-bookworm@sha256:2d9297477b67f010204dbd70998e682798d6e3863c562e22aab28f4bf58f23ae
-  IMAGE_REVISION: '3'
+  IMAGE_REVISION: '4'
 
 jobs:
   static-tests:

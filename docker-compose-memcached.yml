@@ -1,14 +1,18 @@
 services:
   postgresql:
-    image: sameersbn/postgresql:14-20230628
+    image: postgres:18.4-bookworm
     environment:
-      - DB_USER=redmine
-      - DB_PASS=password
-      - DB_NAME=redmine_production
+      - PGDATA=/var/lib/postgresql/data/pgdata
+      - POSTGRES_PASSWORD=${POSTGRES_SUPERUSER_PASSWORD:?POSTGRES_SUPERUSER_PASSWORD is required}
+      - POSTGRES_INITDB_ARGS=--auth-local=scram-sha-256 --auth-host=scram-sha-256
+      - REDMINE_USER=redmine
+      - REDMINE_PASSWORD=password
+      - REDMINE_DB=redmine_production
     volumes:
-      - /srv/docker/redmine/postgresql:/var/lib/postgresql
+      - /srv/docker/redmine/postgresql-18-memcached:/var/lib/postgresql/data
+      - ./assets/postgresql/01-create-redmine-db.sh:/docker-entrypoint-initdb.d/01-create-redmine-db.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U redmine -d redmine_production"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$REDMINE_USER\" -d \"$$REDMINE_DB\""]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -31,6 +35,7 @@ services:
       - TZ=Asia/Kolkata
 
       - DB_ADAPTER=postgresql
+      - DB_CREATE=false
       - DB_HOST=postgresql
       - DB_PORT=5432
       - DB_USER=redmine
