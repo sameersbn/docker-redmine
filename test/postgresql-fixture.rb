@@ -69,8 +69,8 @@ attachment = issue.attachments.find_by!(filename: 'pg18.txt')
 raise 'attachment mismatch' unless File.binread(attachment.diskfile) == 'PostgreSQL 18.4 添付データ'.b
 
 if ENV['WITH_PLUGINS'] == '1'
-  expected = {redmine_checklists: '4.1.1', redmine_logs: '0.4.0',
-              redmine_theme_changer: '0.7.1', view_customize: '3.6.0'}
+  expected = {redmine_checklists: ENV.fetch('EXPECTED_CHECKLISTS_VERSION', '4.1.1'), redmine_logs: '0.4.0',
+              redmine_theme_changer: '0.7.1', view_customize: ENV.fetch('EXPECTED_VIEW_CUSTOMIZE_VERSION', '3.6.0')}
   if ENV['REMOVED_PLUGIN'] && !ENV['REMOVED_PLUGIN'].empty?
     removed = ENV.fetch('REMOVED_PLUGIN').to_sym
     raise 'removed plugin still registered' if Redmine::Plugin.all.any? { |plugin| plugin.id == removed }

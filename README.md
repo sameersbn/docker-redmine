@@ -349,7 +349,9 @@ empty PostgreSQL 18.4 database. To include the workspace's approved Checklists
 `PLUGIN_ROOT=/absolute/path/to/redmine-osaka-plugin` when running the script.
 The plugin sources are copied to a test volume and their data and representative
 features are checked before and after DB restoration. Additional update/removal
-compatibility checks remain in workspace plan 00009.
+compatibility checks and the actual older-plugin upgrade rehearsal are recorded
+in [the plugin assessment](test/PLUGINS.md), including version/commit identities,
+dependency/license inventory and deployment directory names.
 
 ## Image Behavior
 

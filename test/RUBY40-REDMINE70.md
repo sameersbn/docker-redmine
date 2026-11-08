@@ -143,8 +143,10 @@ logs and per-flavor evidence directories. The harness captures SMTP messages
 containing only dummy addresses/data, and removes its own containers/networks/
 volumes on exit. Local application images and evidence files are retained.
 
-Workspace plan 00009 remains separate and unfinished. Its approved sources
-and the plan 00010 fixture were reused because the user requested plan 00011
-first; new lifecycle evidence is handed back without claiming that plan done.
+At this evaluation checkpoint, workspace plan 00009 was still unfinished.
+Its approved sources and the plan 00010 fixture were reused because the user
+requested plan 00011 first. The subsequent
+[plugin assessment](PLUGINS.md) completes the remaining inventory and actual
+older-plugin upgrade checks using this lifecycle evidence.
 Production deployment, other CPU architectures and arbitrary plugin releases
 are outside this local comparison.

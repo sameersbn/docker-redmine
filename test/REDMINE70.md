@@ -135,7 +135,8 @@ UTF-8 text and failed in the fixture; it now compares bytes explicitly, and
 all integration paths were rerun. Checklists emits the previously observed
 ostruct warning on the old 6.1.6 recovery image; it does not prevent recovery.
 
-Plugin version upgrades/removal remain in workspace plan 00009. Ruby 4 switching,
-notifications/performance and other architectures remain unverified here and are
-handled separately. MySQL production migration and arbitrary cross-flavor
+Subsequent plugin version upgrade/removal checks are recorded in
+[the plugin assessment](PLUGINS.md), and Ruby 4 switching/notifications/performance
+in [the Ruby evaluation](RUBY40-REDMINE70.md). Other architectures remain
+unverified. MySQL production migration and arbitrary cross-flavor
 migrations are outside this PostgreSQL rehearsal.
