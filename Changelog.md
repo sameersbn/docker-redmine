@@ -2,6 +2,7 @@
 
 **Unreleased**
 - nginx: serve Propshaft /assets/ with a long-lived immutable Cache-Control for all relative-url-roots, over both HTTP and HTTPS
+- functions: keep the gem cache across `app:backup:restore` so the existing container starts again afterwards (it failed with `Errno::ELOOP` on `vendor/bundle`); a data volume already left in that state is repaired when the container is recreated
 
 **6.0.13**
 - redmine: upgrade to v6.0.13 (security release) <https://www.redmine.org/news/165>

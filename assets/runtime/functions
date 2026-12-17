@@ -888,7 +888,7 @@ initialize_datadir() {
   for dir in "${datafolders[@]}"; do
     mkdir -p "${dir}"
     find "${dir}" \! -perm -u=wr,go=r -print0 | xargs -0 -r chmod u+rw,go+r
-    find "${dir}" \! -user ${REDMINE_USER} -print0 | xargs -0 -r chown ${REDMINE_USER}:
+    find "${dir}" \! -user ${REDMINE_USER} -print0 | xargs -0 -r chown -h ${REDMINE_USER}:
   done
 
   # special permissions for ~/.ssh
@@ -1091,10 +1091,31 @@ version_check() {
 
   # Setup cache
   # copy the installed gems and Gemfile.lock to ${REDMINE_DATA_DIR}/tmp/
-  if [[ ! -d ${REDMINE_DATA_DIR}/tmp/bundle ]]; then
-    exec_as_redmine cp -a "${REDMINE_INSTALL_DIR}/vendor/bundle" "${REDMINE_DATA_DIR}/tmp/"
-    exec_as_redmine cp -a "${REDMINE_INSTALL_DIR}/Gemfile.lock" "${REDMINE_DATA_DIR}/tmp/"
-  fi
+  # A symlink in the cache can only be a self-referencing leftover (an earlier
+  # restore emptied the cache, and the copy below then copied the symlink
+  # itself). Drop it so the cache is rebuilt from the container's real gems.
+  local f src
+  for f in bundle Gemfile.lock; do
+    [[ -L "${REDMINE_DATA_DIR}/tmp/${f}" ]] && rm -f "${REDMINE_DATA_DIR}/tmp/${f}"
+  done
+  for f in bundle Gemfile.lock; do
+    [[ -e "${REDMINE_DATA_DIR}/tmp/${f}" ]] && continue
+    src="${REDMINE_INSTALL_DIR}/${f}"
+    [[ ${f} == bundle ]] && src="${REDMINE_INSTALL_DIR}/vendor/bundle"
+    # In a container that already ran version_check, these are symlinks into
+    # the cache and the real files live only there. Never copy the symlink:
+    # that would point the cache at itself.
+    if [[ -L "${src}" ]]; then
+      echo
+      echo "ERROR: "
+      echo "  The cache ${REDMINE_DATA_DIR}/tmp/${f} is missing and this container"
+      echo "  no longer has its own copy. Recreate the container"
+      echo "  (docker compose up -d --force-recreate) to rebuild the cache."
+      echo
+      return 1
+    fi
+    exec_as_redmine cp -a "${src}" "${REDMINE_DATA_DIR}/tmp/"
+  done
   rm -rf "${REDMINE_INSTALL_DIR}/vendor/bundle" "${REDMINE_INSTALL_DIR}/Gemfile.lock"
 
   # symlink to ${REDMINE_DATA_DIR}/tmp/bundle
@@ -1297,6 +1318,11 @@ backup_restore() {
   backup_restore_directory ${REDMINE_PLUGINS_DIR} .tar.gz
   backup_restore_directory ${REDMINE_THEMES_DIR} .tar.gz
 
-  # force execution of database and plugin migrations on next start
-  rm -rf ${REDMINE_DATA_DIR}/tmp
+  # force execution of database and plugin migrations on next start.
+  # Only drop the markers that trigger them: the rest of tmp holds the gem
+  # cache (tmp/bundle, tmp/Gemfile.lock) that an installed container's
+  # vendor/bundle and Gemfile.lock symlinks point to, and tmp/IMAGE_VERSION
+  # whose absence would make version_check wipe it. Removing the whole
+  # directory left an existing container without gems (it could not start).
+  rm -f ${REDMINE_DATA_DIR}/tmp/VERSION ${REDMINE_DATA_DIR}/tmp/plugins.sha1
 }
