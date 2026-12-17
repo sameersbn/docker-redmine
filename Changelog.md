@@ -10,6 +10,7 @@
 - compose: replace `mysql:8.0-bookworm` (`amd64`-only, MySQL 8.0 is end of life) with `mysql:8.4` in docker-compose-mysql.yml. An existing 8.0 data directory is upgraded in place on first start and cannot be opened by 8.0 afterwards; create a backup first
 - test: smoke matrix checks that every container in a stack runs the same CPU architecture
 - nginx: use the `http2` directive in the ssl vhost instead of the deprecated `http2` parameter of `listen`
+- compose: replace `mariadb:11.2` (end of life) with `mariadb:11.8` in docker-compose-mariadb.yml. An existing data directory is upgraded in place on first start (`MARIADB_AUTO_UPGRADE=1`); create a backup first
 
 **7.0.4**
 - redmine: upgrade to v7.0.4 (security release) <https://www.redmine.org/news/165>
