@@ -9,8 +9,6 @@ on:
       - '*.*.*'
   pull_request:
   workflow_dispatch:
-    branches:
-      - master
 
 permissions:
   contents: read
