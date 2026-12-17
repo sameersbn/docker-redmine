@@ -264,6 +264,8 @@ docker compose up -d redmine
 
 See [example docker-compose-mysql.yml](docker-compose-mysql.yml).
 
+The example uses `mysql:8.4`. If you are moving an existing `mysql:8.0` data directory to it, the server upgrades the data in place on first start and it cannot be opened by 8.0 again afterwards, so [create a backup](#creating-backups) first.
+
 ### PostgreSQL
 
 #### External PostgreSQL Server

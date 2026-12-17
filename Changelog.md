@@ -7,6 +7,7 @@
 - compose: replace `sameersbn/postgresql:14-20230628` with the official `postgres:17` image in the example compose files. The sameersbn/postgresql image has not received updates since mid-2023 and is `amd64`-only; the official image is maintained and multi-arch
   - **Migration required to adopt the new image**: it does not read a sameersbn/postgresql data directory. Switching the `postgresql` service without migrating starts a new, empty database next to the old data. Existing compose files keep working unchanged. The database has to be dumped from the old container and loaded into the new one, see [docs/postgresql-migration.md](docs/postgresql-migration.md) for the steps
   - the example sets `PGDATA=/var/lib/postgresql/17/docker` with the volume mounted at `/var/lib/postgresql`, the layout `postgres:18` and newer use by default, so the mount does not have to move for a later major-version upgrade
+- compose: replace `mysql:8.0-bookworm` (`amd64`-only, MySQL 8.0 is end of life) with `mysql:8.4` in docker-compose-mysql.yml. An existing 8.0 data directory is upgraded in place on first start and cannot be opened by 8.0 afterwards; create a backup first
 
 **7.0.4**
 - redmine: upgrade to v7.0.4 (security release) <https://www.redmine.org/news/165>
