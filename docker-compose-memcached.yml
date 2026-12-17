@@ -1,18 +1,23 @@
 services:
   postgresql:
-    image: sameersbn/postgresql:14-20230628
+    image: postgres:17
     environment:
-      - DB_USER=redmine
-      - DB_PASS=password
-      - DB_NAME=redmine_production
+      - POSTGRES_USER=redmine
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=redmine_production
+      # The layout postgres:18 and newer use by default, so the volume below
+      # does not have to move when upgrading to a newer major version. Remove
+      # this line when moving to postgres:18 or newer.
+      - PGDATA=/var/lib/postgresql/17/docker
     volumes:
       - /srv/docker/redmine/postgresql:/var/lib/postgresql
     healthcheck:
-      test: "psql -U postgres"
+      test: "pg_isready -h 127.0.0.1 -U redmine -d redmine_production"
       interval: 3s
       timeout: 3s
       retries: 5
-      start_period: 10s
+      # the first start initializes the database, which can be slow on small hosts
+      start_period: 60s
 
   memcached:
     image: memcached:alpine

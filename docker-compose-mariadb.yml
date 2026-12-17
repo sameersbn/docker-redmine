@@ -1,6 +1,6 @@
 services:
   database:
-    image: mariadb:11.2
+    image: mariadb:11.8
     environment:
       - MARIADB_USER=redmine
       - MARIADB_PASSWORD=password
