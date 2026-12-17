@@ -9,6 +9,7 @@
   - the example sets `PGDATA=/var/lib/postgresql/17/docker` with the volume mounted at `/var/lib/postgresql`, the layout `postgres:18` and newer use by default, so the mount does not have to move for a later major-version upgrade
 - compose: replace `mysql:8.0-bookworm` (`amd64`-only, MySQL 8.0 is end of life) with `mysql:8.4` in docker-compose-mysql.yml. An existing 8.0 data directory is upgraded in place on first start and cannot be opened by 8.0 afterwards; create a backup first
 - test: smoke matrix checks that every container in a stack runs the same CPU architecture
+- nginx: use the `http2` directive in the ssl vhost instead of the deprecated `http2` parameter of `listen`
 
 **7.0.4**
 - redmine: upgrade to v7.0.4 (security release) <https://www.redmine.org/news/165>
