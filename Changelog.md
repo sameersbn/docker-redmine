@@ -1,5 +1,8 @@
 # Changelog
 
+**Unreleased**
+- nginx: serve Propshaft /assets/ with a long-lived immutable Cache-Control over HTTPS too (the `redmine-ssl` config never got the caching location, so assets fell through to puma uncached)
+
 **6.1.7**
 - redmine: upgrade to v6.1.7 (security release) <https://www.redmine.org/news/165>
 
