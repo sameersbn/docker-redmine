@@ -367,19 +367,7 @@ docker compose up -d redmine
 
 ### Linking to Memcached Container
 
-Alternately you can link this image with a memcached container, as shown in [docker-compose-memcached.yml](docker-compose-memcached.yml). The memcached service must be named **memcached**, since that is the host name the `redmine` service is configured to connect to (`MEMCACHE_HOST=memcached`):
-
-```yaml
-services:
-  memcached:
-    image: memcached:alpine
-
-  redmine:
-    depends_on:
-      - memcached
-    environment:
-      - MEMCACHE_HOST=memcached
-```
+Alternately you can link this image with a memcached container. See [example docker-compose-memcached.yml](docker-compose-memcached.yml). The memcached service must be named **memcached**, since that is the host name the `redmine` service is configured to connect to (`MEMCACHE_HOST=memcached`).
 
 Start the whole stack with:
 
