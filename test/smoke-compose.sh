@@ -3,8 +3,9 @@
 #
 # For each compose file: layer the test overrides that swap the persistent bind
 # mounts for throwaway named volumes (and mount the repo certs), build + `up -d`,
-# wait for /up, log in as admin, verify the versions reported on /admin/info,
-# then `down -v`.
+# check every container in the stack runs the same CPU architecture, wait for
+# /up, log in as admin, verify the versions reported on /admin/info, then
+# `down -v`.
 #
 # Overrides (in test/), merged by Compose on top of each compose file:
 #   docker-compose.testvols.yml    - redmine data/logs volumes + certs (all files)
@@ -22,6 +23,12 @@
 #   SMOKE_NO_BUILD (default unset) - if set, reuse the already-built
 #                  sameersbn/redmine:<version> image instead of `up --build`
 #                  (CI builds+loads it once, then runs this to test that exact image).
+#   SMOKE_OVERRIDE (default unset) - extra compose override file layered last,
+#                  e.g. to point the redmine service at an image built for
+#                  another platform.
+#
+# To smoke-test another architecture under QEMU, set DOCKER_DEFAULT_PLATFORM
+# (e.g. linux/arm64) so the redmine image and the sidecars all resolve to it.
 #
 # docker-compose-aws.yml is skipped by default (needs an external AWS RDS).
 set -u
@@ -71,7 +78,7 @@ smoke_one() {
   local proj; proj="smoke-$(echo "$f" | tr './' '__')"
   local DC
   # shellcheck disable=SC2086  # db_override output is intentionally word-split into -f flags
-  DC="docker compose -p $proj -f $f -f $TESTVOLS $(db_override "$f")"
+  DC="docker compose -p $proj -f $f -f $TESTVOLS $(db_override "$f")${SMOKE_OVERRIDE:+ -f $SMOKE_OVERRIDE}"
 
   # HTTPS compose files publish :443 - hit /up over https on that mapped host port
   local url="$BASE" curlk=""
@@ -88,6 +95,22 @@ smoke_one() {
     results+=("$f|FAIL|up failed")
     $DC down -v --remove-orphans >/dev/null 2>&1; return
   fi
+
+  # Every container in the stack must run the same CPU architecture. A sidecar
+  # image that lacks the platform the redmine image runs on would otherwise only
+  # work under emulation (or not pull at all on a real host of that platform).
+  local svc arch archs="" arch_ref=""
+  for svc in $($DC ps --services 2>/dev/null); do
+    arch=$($DC exec -T "$svc" uname -m 2>/dev/null | tr -d '\r')
+    archs+="$svc=${arch:-unknown} "
+    [ -z "$arch_ref" ] && arch_ref="${arch:-unknown}"
+    if [ "${arch:-unknown}" != "$arch_ref" ] || [ -z "$arch" ]; then
+      echo "   ARCH CHECK FAILED: $archs"
+      results+=("$f|FAIL(arch)|$archs")
+      $DC down -v --remove-orphans >/dev/null 2>&1; return
+    fi
+  done
+  echo "   arch: $archs"
 
   local code=000 i
   for i in $(seq 1 80); do
