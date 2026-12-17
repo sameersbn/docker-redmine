@@ -3,6 +3,7 @@
 **Unreleased**
 - nginx: serve Propshaft /assets/ with a long-lived immutable Cache-Control over HTTPS too (the `redmine-ssl` config never got the caching location, so assets fell through to puma uncached)
 - functions: keep the gem cache across `app:backup:restore` so the existing container starts again afterwards (it failed with `Errno::ELOOP` on `vendor/bundle`); a data volume already left in that state is repaired when the container is recreated
+- image: move the base image from Debian 12 (`ruby:4.0-slim-bookworm`) to Debian 13 (`ruby:4.0-slim-trixie`); the bundled PostgreSQL client is now 17, so backups work against PostgreSQL servers up to 17
 
 **7.0.4**
 - redmine: upgrade to v7.0.4 (security release) <https://www.redmine.org/news/165>
