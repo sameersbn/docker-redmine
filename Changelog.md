@@ -11,6 +11,7 @@
 - test: smoke matrix checks that every container in a stack runs the same CPU architecture
 - nginx: use the `http2` directive in the ssl vhost instead of the deprecated `http2` parameter of `listen`
 - compose: replace `mariadb:11.2` (end of life) with `mariadb:11.8` in docker-compose-mariadb.yml. An existing data directory is upgraded in place on first start (`MARIADB_AUTO_UPGRADE=1`); create a backup first
+- build: publish the image as a multi-arch manifest for `linux/amd64`, `linux/arm64` and `linux/arm/v7`, each platform built on a native runner
 
 **7.0.4**
 - redmine: upgrade to v7.0.4 (security release) <https://www.redmine.org/news/165>
