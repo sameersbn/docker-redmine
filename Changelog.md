@@ -2,6 +2,7 @@
 
 **Unreleased**
 - nginx: serve Propshaft /assets/ with a long-lived immutable Cache-Control over HTTPS too (the `redmine-ssl` config never got the caching location, so assets fell through to puma uncached)
+- functions: keep the gem cache across `app:backup:restore` so the existing container starts again afterwards (it failed with `Errno::ELOOP` on `vendor/bundle`); a data volume already left in that state is repaired when the container is recreated
 
 **6.1.7**
 - redmine: upgrade to v6.1.7 (security release) <https://www.redmine.org/news/165>
