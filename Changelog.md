@@ -1,5 +1,8 @@
 # Changelog
 
+**Unreleased**
+- nginx: serve Propshaft /assets/ with a long-lived immutable Cache-Control for all relative-url-roots, over both HTTP and HTTPS
+
 **6.0.13**
 - redmine: upgrade to v6.0.13 (security release) <https://www.redmine.org/news/165>
 
