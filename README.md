@@ -61,7 +61,7 @@ Dockerfile to build a [Redmine](http://www.redmine.org/) container image.
 
 ## Version
 
-Current Version: **sameersbn/redmine:7.0.4**
+Current Version: **sameersbn/redmine:7.0.4-1**
 
 _P.S.: If your installation depends on various third party plugins, please stick with 2.6.xx series to avoid breakage._
 
@@ -109,7 +109,7 @@ docker pull sameersbn/redmine:latest
 Since version `2.4.2`, the image builds are being tagged. You can now pull a particular version of redmine by specifying the version number. For example,
 
 ```bash
-docker pull sameersbn/redmine:7.0.4
+docker pull sameersbn/redmine:7.0.4-1
 ```
 
 > **Note**: The image is published as a multi-arch manifest for `linux/amd64`, `linux/arm64` and `linux/arm/v7`. Docker automatically pulls the variant matching your host architecture, so no separate compose file is needed on ARM hosts (Apple Silicon, Raspberry Pi, ARM cloud instances).
@@ -964,10 +964,10 @@ docker compose exec redmine bash
 
 ## Upgrading to next redmine release
 
-- Commands to run to update image to next redmine release, examples are from 7.0.4 to 7.0.4
+- Commands to run to update image to next redmine release, examples are from 7.0.4-1 to 7.0.4-1
 
 ```bash
-sed -i 's/7.0.4/7.0.4/g' VERSION README.md docker-compose* Dockerfile
+sed -i 's/7.0.4-1/7.0.4-1/g' VERSION README.md docker-compose* Dockerfile
 vim Changelog.md # Update change log
 make test-release # Runs the following
 #  sudo rm -rf /srv/docker/redmine/ # Clean old run
@@ -985,7 +985,7 @@ make test-release # Runs the following
 ```
 
 - Open https://github.com/sameersbn/docker-redmine/releases and Draft new release
-- Select tag 7.0.4 and set release title to 7.0.4
+- Select tag 7.0.4-1 and set release title to 7.0.4-1
 - Publish release
 - Check https://github.com/sameersbn/docker-redmine/actions for build progress, then confirm the tags landed on https://hub.docker.com/r/sameersbn/redmine/tags and https://github.com/sameersbn/docker-redmine/pkgs/container/redmine
 
