@@ -112,6 +112,12 @@ Since version `2.4.2`, the image builds are being tagged. You can now pull a par
 docker pull sameersbn/redmine:7.0.4
 ```
 
+> **Note**: The image is published as a multi-arch manifest for `linux/amd64`, `linux/arm64` and `linux/arm/v7`. Docker automatically pulls the variant matching your host architecture, so no separate compose file is needed on ARM hosts (Apple Silicon, Raspberry Pi, ARM cloud instances).
+>
+> Which example compose files run natively on a platform depends on the database image they use. The PostgreSQL examples (`docker-compose.yml`, `docker-compose-memcached.yml`, `docker-compose-ssl.yml`) and `docker-compose-sqlite3.yml` run on all three platforms. `docker-compose-mysql.yml` and `docker-compose-mariadb.yml` run on `amd64` and `arm64` only, because the `mysql` and `mariadb` images are not published for `arm/v7`.
+>
+> To force a specific variant instead, set `platform` on the service in your compose file (e.g. `platform: linux/arm64`) or pass `--platform linux/arm64` to `docker pull` / `docker run`. A variant the host cannot run natively needs emulation (QEMU) and is much slower; give the database container the same platform.
+
 Alternately you can build the image yourself.
 
 ```bash
@@ -264,6 +270,8 @@ docker compose up -d redmine
 
 See [example docker-compose-mysql.yml](docker-compose-mysql.yml).
 
+The example uses `mysql:8.4`. If you are moving an existing `mysql:8.0` data directory to it, the server upgrades the data in place on first start and it cannot be opened by 8.0 again afterwards, so [create a backup](#creating-backups) first.
+
 ### PostgreSQL
 
 #### External PostgreSQL Server
@@ -316,31 +324,7 @@ docker compose up -d redmine
 
 #### Linking to PostgreSQL Container
 
-This is exactly the setup shipped in [docker-compose.yml](docker-compose.yml): a `postgresql` service (using the [sameersbn/postgresql](https://github.com/sameersbn/docker-postgresql) image) and a `redmine` service connected to it by compose service name, via `depends_on`. Unlike the old `docker run --link` flag, compose does not forward one service's environment variables into another, so `DB_NAME`, `DB_USER` and `DB_PASS` need to be set identically on both services:
-
-```yaml
-services:
-  postgresql:
-    image: sameersbn/postgresql:14-20230628
-    environment:
-      - DB_NAME=redmine_production
-      - DB_USER=redmine
-      - DB_PASS=password
-    volumes:
-      - /srv/docker/redmine/postgresql:/var/lib/postgresql
-
-  redmine:
-    depends_on:
-      - postgresql
-    environment:
-      - DB_HOST=postgresql
-      - DB_NAME=redmine_production
-      - DB_USER=redmine
-      - DB_PASS=password
-    volumes:
-      - /srv/docker/redmine/redmine:/home/redmine/data
-      - /srv/docker/redmine/redmine-logs:/var/log/redmine
-```
+See [example docker-compose.yml](docker-compose.yml). It runs a `postgresql` service (using the official [postgres](https://hub.docker.com/_/postgres) image) and a `redmine` service connected to it by compose service name, via `depends_on`. Compose does not forward one service's environment variables into another, so the database name, user and password need to be set to the same values on both services (`POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` on `postgresql`; `DB_NAME`, `DB_USER` and `DB_PASS` on `redmine`).
 
 SELinux users are also required to change the security context of the mount point so that it plays nicely with selinux.
 
@@ -355,7 +339,13 @@ Bring both services up together:
 docker compose up -d
 ```
 
-This creates a database named `redmine_production` and a user named `redmine` with password `password` with access to it, then starts Redmine connected to that database over the `postgresql` service name. When using the postgresql image in production you should still mount a dedicated volume for the data store as shown above; refer to the [docker-postgresql README](https://github.com/sameersbn/docker-postgresql/blob/master/README.md) for further configuration options.
+This creates a database named `redmine_production` and a user named `redmine` with password `password` with access to it, then starts Redmine connected to that database over the `postgresql` service name. When using the postgresql image in production you should still mount a dedicated volume for the data store, as the example does; refer to the [postgres image documentation](https://hub.docker.com/_/postgres) for further configuration options.
+
+The example sets `PGDATA=/var/lib/postgresql/17/docker` and mounts the volume at `/var/lib/postgresql`. That puts the database in a version-specific directory below the mount, which is the layout `postgres:18` and newer use by default, so the volume does not have to move when you later upgrade to a newer major version; from `postgres:18` on, the `PGDATA` line is removed. The `postgres` image does not upgrade data between major versions by itself; that still needs `pg_upgrade` or a dump and restore.
+
+The PostgreSQL server must not be newer than the `pg_dump` shipped in the redmine image (currently 17), otherwise [creating backups](#creating-backups) fails with a `server version mismatch` error. Older servers are fine.
+
+Earlier versions of the example compose files used `sameersbn/postgresql:14-20230628`. That image has not received updates since mid-2023 and is only published for `amd64`, so the examples now use the official `postgres` image. The new image does not read the old image's data; if you have an existing database in the old image, migrate it first, see [Migrating from sameersbn/postgresql to the official postgres image](docs/postgresql-migration.md).
 
 ### AWS RDS Integration
 **docker-redmine** has support for fetching secrets from AWS Secrets Manager at runtime.
@@ -383,19 +373,7 @@ docker compose up -d redmine
 
 ### Linking to Memcached Container
 
-Alternately you can link this image with a memcached container, as shown in [docker-compose-memcached.yml](docker-compose-memcached.yml). The memcached service must be named **memcached**, since that is the host name the `redmine` service is configured to connect to (`MEMCACHE_HOST=memcached`):
-
-```yaml
-services:
-  memcached:
-    image: memcached:alpine
-
-  redmine:
-    depends_on:
-      - memcached
-    environment:
-      - MEMCACHE_HOST=memcached
-```
+Alternately you can link this image with a memcached container. See [example docker-compose-memcached.yml](docker-compose-memcached.yml). The memcached service must be named **memcached**, since that is the host name the `redmine` service is configured to connect to (`MEMCACHE_HOST=memcached`).
 
 Start the whole stack with:
 

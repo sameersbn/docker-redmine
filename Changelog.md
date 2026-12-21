@@ -3,6 +3,16 @@
 **Unreleased**
 - nginx: serve Propshaft /assets/ with a long-lived immutable Cache-Control over HTTPS too (the `redmine-ssl` config never got the caching location, so assets fell through to puma uncached)
 - functions: keep the gem cache across `app:backup:restore` so the existing container starts again afterwards (it failed with `Errno::ELOOP` on `vendor/bundle`); a data volume already left in that state is repaired when the container is recreated
+- image: move the base image from Debian 12 (`ruby:4.0-slim-bookworm`) to Debian 13 (`ruby:4.0-slim-trixie`); the bundled PostgreSQL client is now 17, so backups work against PostgreSQL servers up to 17
+- compose: replace `sameersbn/postgresql:14-20230628` with the official `postgres:17` image in the example compose files. The sameersbn/postgresql image has not received updates since mid-2023 and is `amd64`-only; the official image is maintained and multi-arch
+  - **Migration required to adopt the new image**: it does not read a sameersbn/postgresql data directory. Switching the `postgresql` service without migrating starts a new, empty database next to the old data. Existing compose files keep working unchanged. The database has to be dumped from the old container and loaded into the new one, see [docs/postgresql-migration.md](docs/postgresql-migration.md) for the steps
+  - the example sets `PGDATA=/var/lib/postgresql/17/docker` with the volume mounted at `/var/lib/postgresql`, the layout `postgres:18` and newer use by default, so the mount does not have to move for a later major-version upgrade
+- compose: replace `mysql:8.0-bookworm` (`amd64`-only, MySQL 8.0 is end of life) with `mysql:8.4` in docker-compose-mysql.yml. An existing 8.0 data directory is upgraded in place on first start and cannot be opened by 8.0 afterwards; create a backup first
+- test: smoke matrix checks that every container in a stack runs the same CPU architecture
+- nginx: use the `http2` directive in the ssl vhost instead of the deprecated `http2` parameter of `listen`
+- compose: replace `mariadb:11.2` (end of life) with `mariadb:11.8` in docker-compose-mariadb.yml. An existing data directory is upgraded in place on first start (`MARIADB_AUTO_UPGRADE=1`); create a backup first
+- build: publish the image as a multi-arch manifest for `linux/amd64`, `linux/arm64` and `linux/arm/v7`, each platform built on a native runner
+- build: drop the `branches` filter from `workflow_dispatch`; it is not supported there and was ignored
 
 **7.0.4**
 - redmine: upgrade to v7.0.4 (security release) <https://www.redmine.org/news/165>
