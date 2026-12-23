@@ -87,7 +87,7 @@ sed -i \
   echo "${PG_GEM}";
   echo "${MYSQL2_GEM}";
   echo "${SQLITE3_GEM}";
-  echo 'gem "puma", "~> 6"';
+  echo 'gem "puma", "~> 8.1"';
   echo 'gem "dalli", "~> 3.2.6"';
 ) >> ${REDMINE_INSTALL_DIR}/Gemfile
 
