@@ -88,7 +88,7 @@ sed -i \
   echo "${MYSQL2_GEM}";
   echo "${SQLITE3_GEM}";
   echo 'gem "puma", "~> 8.1"';
-  echo 'gem "dalli", "~> 3.2.6"';
+  echo 'gem "dalli", "~> 5.5"';
   # Rails 7.2.3.2 (Redmine 6.0) mem_cache_store breaks with connection_pool 3.x
   echo 'gem "connection_pool", "< 3"';
 ) >> ${REDMINE_INSTALL_DIR}/Gemfile

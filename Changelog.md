@@ -1,6 +1,7 @@
 # Changelog
 
 **Unreleased**
+- dalli: move the pin from `~> 3.2.6` to `~> 5.5` (resolves 5.5.1) for the memcached client; hygiene bump (no advisories), verified with a `Rails.cache` write/read against a memcached container
 - gems: pin `connection_pool` below 3 on the Redmine 6.0 image; Rails 7.2.3.2's `mem_cache_store` raised `ArgumentError` with connection_pool 3.x, so a memcached-backed instance could not start
 - image: add the `app:runner` command to execute ruby via `rails runner` (mirrors `app:rake`) and the `redmine-admin-password` tool to set the admin password non-interactively
 - memcached: fix startup on Rails 7.2 — drop the removed `config.gem`/`config.cache_classes` directives from the generated memcached config (raised NoMethodError, so no rake task ran whenever `MEMCACHE_HOST` was set); add a postgres healthcheck + health-gated `depends_on` to docker-compose-memcached.yml
