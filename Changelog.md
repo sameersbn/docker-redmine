@@ -1,6 +1,7 @@
 # Changelog
 
 **Unreleased**
+- gems: pin `connection_pool` below 3 on the Redmine 6.0 image; Rails 7.2.3.2's `mem_cache_store` raised `ArgumentError` with connection_pool 3.x, so a memcached-backed instance could not start
 - image: add the `app:runner` command to execute ruby via `rails runner` (mirrors `app:rake`) and the `redmine-admin-password` tool to set the admin password non-interactively
 - memcached: fix startup on Rails 7.2 — drop the removed `config.gem`/`config.cache_classes` directives from the generated memcached config (raised NoMethodError, so no rake task ran whenever `MEMCACHE_HOST` was set); add a postgres healthcheck + health-gated `depends_on` to docker-compose-memcached.yml
 - puma: move the pin from `~> 6` to `~> 8.1` (resolves 8.2.0). puma 6.x has open advisories (PROXY protocol parser, TLS/pumactl, slow-client/reactor) fixed only in 7.2.x / 8.x; none were reachable in the default image (no `proxy_protocol`, no SSL, nginx in front). The `~> 6` pin was only the then-current major from the unicorn-to-puma switch, not a compatibility limit; the shipped `config/puma.rb` runs unchanged

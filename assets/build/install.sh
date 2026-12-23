@@ -89,6 +89,8 @@ sed -i \
   echo "${SQLITE3_GEM}";
   echo 'gem "puma", "~> 8.1"';
   echo 'gem "dalli", "~> 3.2.6"';
+  # Rails 7.2.3.2 (Redmine 6.0) mem_cache_store breaks with connection_pool 3.x
+  echo 'gem "connection_pool", "< 3"';
 ) >> ${REDMINE_INSTALL_DIR}/Gemfile
 
 ## some gems complain about missing database.yml, shut them up!
