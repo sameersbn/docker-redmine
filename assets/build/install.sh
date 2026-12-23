@@ -88,7 +88,7 @@ sed -i \
   echo "${MYSQL2_GEM}";
   echo "${SQLITE3_GEM}";
   echo 'gem "puma", "~> 8.1"';
-  echo 'gem "dalli", "~> 3.2.6"';
+  echo 'gem "dalli", "~> 5.5"';
 ) >> ${REDMINE_INSTALL_DIR}/Gemfile
 
 ## some gems complain about missing database.yml, shut them up!
